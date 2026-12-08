@@ -59,6 +59,7 @@ internal static class FirestoreClientTests
         var page = await client.FeedAsync("alice", "user-id-token");
         var row = page.Reports.Single();
         if (!row.IsShared || !row.Saved || !row.Confirmed || row.Photo != null || row.OwnerId != "alice") throw new Exception("Remote decoding or private state failed");
+        if (row.Flow != "Sin evaluar") throw new Exception("Legacy report without 'flow' must decode as 'Sin evaluar'");
         if (calls[0].Data.GetProperty("structuredQuery").GetProperty("limit").GetInt32() != 50) throw new Exception("Unbounded feed");
         count = 50;
         var large = await client.FeedAsync("alice", "user-id-token");
@@ -75,6 +76,10 @@ internal static class FirestoreClientTests
         var payload = write.GetProperty("update").GetProperty("fields");
         if (payload.TryGetProperty("photo", out _) || payload.TryGetProperty("saved", out _) || payload.TryGetProperty("confirmed", out _) || payload.TryGetProperty("IsDemo", out _)) throw new Exception("Private data published");
         if (payload.GetProperty("ownerId").GetProperty("stringValue").GetString() != "alice" || write.GetProperty("currentDocument").GetProperty("exists").GetBoolean()) throw new Exception("Unsafe ownership/create semantics");
+        if (payload.TryGetProperty("flow", out _)) throw new Exception("Unevaluated flow must not be sent (compatibility with previous rules)");
+        var withFlow = new PedestrianReport { Id = "fedcba9876543210fedcba9876543210", Description = "Calle sola", Address = "Calle 26", Latitude = 4.63, Longitude = -74.08, Flow = "Solitario" };
+        await client.PublishAsync(withFlow, "alice", "user-id-token");
+        if (calls[^1].Data.GetProperty("writes")[0].GetProperty("update").GetProperty("fields").GetProperty("flow").GetProperty("stringValue").GetString() != "Solitario") throw new Exception("Evaluated flow not published");
         var before = calls.Count; report.IsDemo = true;
         try { await client.PublishAsync(report, "alice", "user-id-token"); throw new Exception("Demo published"); } catch (ArgumentException) { }
         if (calls.Count != before) throw new Exception("Demo reached server");
@@ -84,6 +89,10 @@ internal static class FirestoreClientTests
         if (calls[^1].Data.GetProperty("writes")[0].GetProperty("currentDocument").GetProperty("exists").GetBoolean()) throw new Exception("Confirmation overwrite allowed");
         await client.ResolveAsync(id, "user-id-token", true);
         if (calls[^1].Data.GetProperty("writes")[0].GetProperty("updateMask").GetProperty("fieldPaths").GetArrayLength() != 1) throw new Exception("Resolver may change arbitrary report fields");
+        await client.FlagAsync(id, "alice", "user-id-token", "Spam");
+        var flag = calls[^1].Data.GetProperty("writes")[0];
+        if (!flag.GetProperty("update").GetProperty("name").GetString()!.EndsWith("/bogoReports/" + id + "/flags/alice") || flag.GetProperty("currentDocument").GetProperty("exists").GetBoolean()) throw new Exception("Flag not scoped to user or overwritable");
+        try { await client.FlagAsync(id, "alice", "user-id-token", "Otro motivo"); throw new Exception("Invalid flag reason accepted"); } catch (ArgumentException) { }
         status = HttpStatusCode.Forbidden; failure = "PERMISSION_DENIED"; denyCommitOnly = true;
         await client.ConfirmAsync(id, "alice", "user-id-token"); // Existing own marker makes a duplicate confirmation idempotent.
         missingMarkers = true;
@@ -92,7 +101,7 @@ internal static class FirestoreClientTests
         denyCommitOnly = false;
         try { await client.FeedAsync("alice", "user-id-token"); throw new Exception("Denied operation accepted"); }
         catch (CommunityException ex) when (ex.Code == "PERMISSION_DENIED" && !ex.Message.Contains("credentials")) { }
-        Console.WriteLine("PASS: Firestore REST: authenticated bounded queries, cursors, private state, favorites, confirmation preconditions, ownership, demo exclusion, private-field exclusion and denied access (mock HTTP).");
+        Console.WriteLine("PASS: Firestore REST: authenticated bounded queries, cursors, private state, favorites, confirmation preconditions, ownership, demo exclusion, private-field exclusion, optional flow, moderation flags and denied access (mock HTTP).");
     }
     private sealed class Handler(Func<HttpRequestMessage, Task<HttpResponseMessage>> handle) : HttpMessageHandler
     {

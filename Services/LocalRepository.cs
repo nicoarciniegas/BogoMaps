@@ -117,6 +117,8 @@ public sealed class LocalRepository
             ?? throw new InvalidDataException("No se pudieron leer los reportes locales.");
     }
 
+    public static readonly string[] FlowValues = ["Sin evaluar", "Concurrido", "Poco concurrido", "Solitario"];
+
     public static void Validate(PedestrianReport report)
     {
         if (string.IsNullOrWhiteSpace(report.Description) || report.Description.Length > 250)
@@ -129,7 +131,8 @@ public sealed class LocalRepository
         if (!new[] { "Sin evaluar", "Buena", "Deficiente", "Sin alumbrado" }.Contains(report.Lighting) ||
             !new[] { "Sin evaluar", "Bueno", "Deteriorado", "Obstruido" }.Contains(report.Pavement) ||
             !new[] { "Sin evaluar", "Apto", "Con barreras", "Inaccesible" }.Contains(report.Accessibility) ||
-            !new[] { "Sin evaluar", "Bajo", "Medio", "Alto" }.Contains(report.Noise))
+            !new[] { "Sin evaluar", "Bajo", "Medio", "Alto" }.Contains(report.Noise) ||
+            !FlowValues.Contains(report.Flow))
             throw new ArgumentException("Selecciona valoraciones válidas para el estado del punto.");
         if (!double.IsFinite(report.Latitude) || !double.IsFinite(report.Longitude) ||
             report.Latitude is < 3.7 or > 4.9 || report.Longitude is < -74.6 or > -73.9)

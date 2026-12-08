@@ -4,13 +4,14 @@
  xmlns:ui="clr-namespace:BogoMaps.Controls"
  xmlns:maps="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
  x:Class="BogoMaps.Pages.GuardadosPage" Title="Guardados">
- <Grid RowDefinitions="62,*,70" BackgroundColor="{StaticResource Surface}">
+ <Grid RowDefinitions="62,*,Auto,70" BackgroundColor="{StaticResource Surface}">
   <ui:BrandHeader SectionTitle="Guardados" />
   <ScrollView Grid.Row="1"><VerticalStackLayout Padding="16" Spacing="16">
    <Label Text="Mis puntos guardados" Style="{StaticResource BogoH1}" />
    <Label Text="Los lugares que quieres tener a mano para volver a caminar por Bogotá." Style="{StaticResource BogoBodySm}" />
    <Label x:Name="SavedNotice" Style="{StaticResource BogoBodySm}" FontSize="11" /><Button x:Name="MoreSavedButton" IsVisible="False" Text="Cargar más" Clicked="OnMoreSavedClicked" Style="{StaticResource BogoSecondaryButton}" /><VerticalStackLayout x:Name="ReportList" Spacing="12" />
   </VerticalStackLayout></ScrollView>
-  <ui:BottomNavigation Grid.Row="2" ActiveTab="guardados" />
+  <ui:AdBanner Grid.Row="2" Placement="Guardados" />
+  <ui:BottomNavigation Grid.Row="3" ActiveTab="guardados" />
  </Grid>
 </ui:StitchPage>

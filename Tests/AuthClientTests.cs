@@ -32,7 +32,18 @@ internal static class AuthClientTests
         var restoredMetadata = JsonSerializer.Deserialize<FirebaseSession>(persisted)!;
         if (restoredMetadata.UserId != session.UserId || restoredMetadata.RefreshToken != session.RefreshToken) throw new Exception("Session metadata cannot be restored");
         endpoint = "signUp";
-        await client.SignInAsync("test@example.com", "password-test", true);
+        await client.SignInAsync("test@example.com", "Clave-Segura1", true);
+        var beforeWeak = calls;
+        foreach (var weak in new[] { "password-test", "Corta1!", "SINMINUSCULA1!", "sinmayuscula1!", "SinNumero!!", "SinSimbolo12" })
+        {
+            try { await client.SignInAsync("test@example.com", weak, true); throw new Exception("Weak password accepted: " + weak); }
+            catch (ArgumentException) { }
+        }
+        if (calls != beforeWeak) throw new Exception("Weak password reached Firebase");
+        try { await client.SignInAsync("ana@correo", "Clave-Segura1"); throw new Exception("Email without full domain accepted"); }
+        catch (ArgumentException ex) when (!ex.Message.Contains("celular")) { }
+        try { await client.SignInAsync("test@example.com", ""); throw new Exception("Empty password accepted"); }
+        catch (ArgumentException ex) when (ex.Message == "Escribe tu contraseña.") { }
         endpoint = "signInWithIdp";
         await client.GoogleAsync("google-token-test");
         status = HttpStatusCode.BadRequest;

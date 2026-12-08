@@ -87,6 +87,9 @@ try
     Check(demoCacheRejected && (await store.ReadCommunityCacheAsync()).Count == 1, "Demo cache failure must not alter the community snapshot");
     store.AccountId = null;
     MapSheetLayoutTests.Run();
+    TextMatchTests.Run();
+    PlaceQueryTests.Run();
+    ReportPhotosModelTests.Run();
     await LegacyImportTests.RunAsync(root);
     await AuthClientTests.RunAsync();
     await FirestoreClientTests.RunAsync();

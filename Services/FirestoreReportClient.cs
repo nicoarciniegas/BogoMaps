@@ -80,6 +80,8 @@ public sealed class FirestoreReportClient
             ["resolved"] = Flag(false), ["lighting"] = Text(report.Lighting), ["pavement"] = Text(report.Pavement),
             ["accessibility"] = Text(report.Accessibility), ["noise"] = Text(report.Noise)
         };
+        // "flow" es opcional: solo se envía si se evaluó, para seguir siendo compatible con reportes y reglas anteriores.
+        if (report.Flow != "Sin evaluar") fields["flow"] = Text(report.Flow);
         // Explicit whitelist: never send local photo paths, favorites, tokens or demo flags.
         await CommitAsync(token, new { update = new { name = ReportPath(report.Id), fields },
             updateTransforms = new[] { ServerTime("createdAt"), ServerTime("updatedAt") }, currentDocument = new { exists = false } });
@@ -107,6 +109,23 @@ public sealed class FirestoreReportClient
         update = new { name = ReportPath(id), fields = new { resolved = Flag(resolved) } }, updateMask = new { fieldPaths = new[] { "resolved" } },
         updateTransforms = new[] { ServerTime("updatedAt") }, currentDocument = new { exists = true }
     });
+    public static readonly string[] FlagReasons = ["Información falsa", "Contenido ofensivo", "Datos personales", "Spam"];
+    // Moderación mínima: una marca por usuario y reporte en bogoReports/{id}/flags/{uid}; solo moderadores pueden listarlas.
+    public async Task FlagAsync(string id, string uid, string token, string reason)
+    {
+        if (!FlagReasons.Contains(reason)) throw new ArgumentException("Motivo no válido.");
+        var name = $"{ReportPath(id)}/flags/{SafeId(uid)}";
+        try
+        {
+            await CommitAsync(token, new { update = new { name, fields = new { reason = Text(reason) } },
+                updateTransforms = new[] { ServerTime("createdAt") }, currentDocument = new { exists = false } });
+        }
+        catch (CommunityException ex) when (ex.Code is "ALREADY_EXISTS" or "PERMISSION_DENIED")
+        {
+            // Si ya lo habías reportado, la operación es idempotente.
+            if (!(await BatchAsync([name], token)).ContainsKey(name)) throw;
+        }
+    }
     private async Task PersonalizeAsync(List<PedestrianReport> reports, string uid, string token)
     {
         if (reports.Count == 0) return;
@@ -156,6 +175,7 @@ public sealed class FirestoreReportClient
         var report = new PedestrianReport { Id = document.GetProperty("name").GetString()!.Split('/')[^1], IsShared = true, OwnerId = S("ownerId"),
             Category = S("category"), Description = S("description"), Address = S("address"), Latitude = N("latitude"), Longitude = N("longitude"),
             Severity = S("severity"), Anonymous = B("anonymous"), Resolved = B("resolved"), Lighting = S("lighting"), Pavement = S("pavement"), Accessibility = S("accessibility"), Noise = S("noise"),
+            Flow = S("flow") is { Length: > 0 } flow ? flow : "Sin evaluar",
             CreatedAt = DateTimeOffset.Parse(fields.GetProperty("createdAt").GetProperty("timestampValue").GetString()!) };
         LocalRepository.Validate(report);
         if (!Guid.TryParseExact(report.Id, "N", out _) || string.IsNullOrWhiteSpace(report.OwnerId)) throw new InvalidDataException("Reporte remoto no válido.");

@@ -27,10 +27,19 @@ public partial class PerfilPage : BogoMaps.Controls.StitchPage
         ReportCount.Text = ConfirmationCount.Text = "…";
         AvatarImage.IsVisible = false;
         AvatarInitials.Text = "";
-        ProfileCommunityNotice.Text = "Actualizando reportes…";
+        ProfileCommunityNotice.IsVisible = false;
+        TabHint.Text = filter switch
+        {
+            "Resueltos" => "Tus reportes cuyo problema ya se arregló (por ejemplo, la acera fue reparada). Siguen en el mapa en verde.",
+            "Guardados" => "Los puntos que guardaste para tener a mano.",
+            _ => "Tus reportes cuyo problema sigue presente.",
+        };
         LegacyImportPanel.IsVisible = LegacyReportImport.Available;
-        StoragePathLabel.Text = LocalRepository.Instance.StoragePath;
         NameLabel.Text = Preferences.Default.Get(AuthenticationService.Instance.ProfileKey("name"), AuthenticationService.Instance.Current?.Email ?? "Caminante");
+        // El invitado ve "Iniciar sesión" (lleva al login) en lugar de "Cerrar sesión".
+        var signedIn = AuthenticationService.Instance.Current != null;
+        SessionButton.Text = signedIn ? "Cerrar sesión" : "Iniciar sesión o crear cuenta";
+        SessionButton.Style = (Style)Application.Current!.Resources[signedIn ? "BogoDangerButton" : "BogoPrimaryButton"];
         BioLabel.Text = Preferences.Default.Get(AuthenticationService.Instance.ProfileKey("bio"), "Recorriendo Bogotá a pie.");
         try
         {
@@ -38,13 +47,15 @@ public partial class PerfilPage : BogoMaps.Controls.StitchPage
             profileRows = more ? profileRows.Concat(page.Reports).DistinctBy(r => r.Id).ToList() : page.Reports;
             nextProfile = page.Next;
             MoreProfileButton.IsVisible = nextProfile != null;
-            ProfileCommunityNotice.Text = ReportData.Instance.Notice + " Los contadores corresponden a reportes cargados.";
+            // Solo se muestra un aviso si algo requiere atención (sin conexión, copia local).
+            ProfileCommunityNotice.Text = ReportData.Instance.NoticeIsWarning ? ReportData.Instance.Notice : "";
+            ProfileCommunityNotice.IsVisible = ProfileCommunityNotice.Text.Length > 0;
             var all = await ReportData.Instance.ReadAsync();
             var reports = all.Where(r => !r.IsShared || r.OwnerId == AuthenticationService.Instance.Current?.UserId).ToList();
             ReportCount.Text = reports.Count.ToString();
             ConfirmationCount.Text = all.Count(r => r.Confirmed).ToString();
             TabActivos.Text = $"Activos ({reports.Count(r => !r.Resolved)})";
-            TabResueltos.Text = $"Resueltos ({reports.Count(r => r.Resolved)})";
+            TabResueltos.Text = $"Solucionados ({reports.Count(r => r.Resolved)})";
             TabGuardados.Text = $"Guardados ({all.Count(r => r.Saved)})";
             AvatarInitials.Text = string.Concat(NameLabel.Text.Split(new[] { ' ', '@', '.' }, StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => char.ToUpperInvariant(word[0])));
             var avatar = Preferences.Default.Get(AuthenticationService.Instance.ProfileKey("avatar"), "");
@@ -66,7 +77,6 @@ public partial class PerfilPage : BogoMaps.Controls.StitchPage
             {
                 ReportList.Children.Clear(); profileRows = []; ReportCount.Text = ConfirmationCount.Text = "0";
                 NameLabel.Text = "Caminante"; BioLabel.Text = ""; AvatarImage.IsVisible = false; AvatarInitials.Text = "";
-                StoragePathLabel.Text = LocalRepository.Instance.StoragePath;
             }
         }
     }

@@ -161,6 +161,11 @@ public sealed class MapBottomSheet : Grid
         CoverageChanged?.Invoke(this, EventArgs.Empty);
         PositionChanged?.Invoke(this, EventArgs.Empty);
     }
+    /// <summary>Vuelve al inicio del contenido del panel (por ejemplo, al elegir un reporte desde la lista de abajo).</summary>
+    public async Task ScrollToTopAsync(bool animate = true)
+    {
+        if (scroller.Handler != null && scroller.ScrollY > .5) await scroller.ScrollToAsync(0, 0, animate);
+    }
     public void CancelMotion()
     {
         motionVersion++;

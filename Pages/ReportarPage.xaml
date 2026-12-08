@@ -4,174 +4,178 @@
  xmlns:ui="clr-namespace:BogoMaps.Controls"
  xmlns:maps="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
  x:Class="BogoMaps.Pages.ReportarPage" Title="Reportar">
+ <ui:StitchPage.Resources>
+  <!-- Botones de opción de un toque (condiciones nocturnas). -->
+  <Style x:Key="ChoiceButton" TargetType="Button">
+   <Setter Property="FontSize" Value="11" />
+   <Setter Property="FontFamily" Value="InterSemiBold" />
+   <Setter Property="CornerRadius" Value="10" />
+   <Setter Property="HeightRequest" Value="36" />
+   <Setter Property="Padding" Value="4,0" />
+   <Setter Property="BackgroundColor" Value="{StaticResource SurfaceLow}" />
+   <Setter Property="TextColor" Value="{StaticResource OnSurface}" />
+  </Style>
+  <Style x:Key="SectionTitle" TargetType="Label" BasedOn="{StaticResource BogoLabel}">
+   <Setter Property="FontSize" Value="13" />
+  </Style>
+ </ui:StitchPage.Resources>
  <Grid RowDefinitions="62,*,70" BackgroundColor="{StaticResource Surface}">
   <ui:BrandHeader SectionTitle="Reportar" />
-    <ScrollView Grid.Row="1">
-        <VerticalStackLayout Padding="16" Spacing="20">
+  <ScrollView x:Name="FormScroll" Grid.Row="1">
+   <VerticalStackLayout Padding="16,12,16,20" Spacing="16">
 
-            <VerticalStackLayout Spacing="4">
-                <Border BackgroundColor="{StaticResource SurfaceHigh}" StrokeThickness="0"
-                        Padding="10,4" HorizontalOptions="Start">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="999" />
-                    </Border.StrokeShape>
-                    <Label Text="REPORTE COLABORATIVO" FontSize="11"
-                           TextColor="{StaticResource BrandPrimaryDark}"
-                           FontFamily="{StaticResource FontBold}" />
-                </Border>
-                <Label Text="Nuevo Reporte Peatonal" Style="{StaticResource BogoH1}" />
-                <Label Text="Ayuda a otros peatones en Bogotá compartiendo el estado real de las aceras y cruces de la ciudad."
-                       Style="{StaticResource BogoBodySm}" />
-            </VerticalStackLayout>
+    <VerticalStackLayout Spacing="2">
+     <Label x:Name="FormTitle" Text="Nuevo reporte" FontFamily="JakartaBold" FontSize="20" TextColor="{StaticResource OnSurface}" />
+     <Label x:Name="FormIntro" Text="Marca el lugar y cuéntanos qué pasa." Style="{StaticResource BogoBodySm}" FontSize="12" />
+    </VerticalStackLayout>
 
-            <Border Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}"><HorizontalStackLayout Spacing="10"><ui:IconBadge Icon="ui_shield" Tone="Green" /><Label x:Name="AuthorLabel" Style="{StaticResource BogoLabel}" VerticalOptions="Center" /></HorizontalStackLayout></Border>
-            <!-- Ubicación -->
-            <VerticalStackLayout Spacing="8">
-                <Label Text="Ubicación del incidente" Style="{StaticResource BogoLabel}" FontSize="14" />
-                <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="0">
-                 <Grid HeightRequest="205">
-                  <maps:MapControl x:Name="LocationMap" />
-                  <Border BackgroundColor="#D0131B2E" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,5" HorizontalOptions="Center" VerticalOptions="Start" Margin="0,10">
-                   <Label Text="Toca el mapa para ajustar" FontSize="11" TextColor="White" />
-                  </Border>
-                  <Border Style="{StaticResource BogoCard}" Margin="8" Padding="10" VerticalOptions="End">
-                   <VerticalStackLayout Spacing="2"><Label Text="Lugar seleccionado" Style="{StaticResource BogoBodySm}" FontSize="10" /><Label x:Name="UbicacionLabel" Text="Selecciona un punto en Bogotá" Style="{StaticResource BogoLabel}" /></VerticalStackLayout>
-                  </Border>
-                 </Grid>
-                </Border>
-                <Button x:Name="GpsButton" ImageSource="ui_location_blue.png" ContentLayout="Left,8" Text="Usar mi ubicación GPS actual"
-                        Style="{StaticResource BogoSecondaryButton}"
-                        TextColor="{StaticResource BrandPrimary}"
-                        Clicked="OnGpsClicked" />
-            </VerticalStackLayout>
+    <!-- Modo actualización: se abre desde «Reportar un cambio» en el detalle de un punto -->
+    <Border x:Name="UpdateBanner" IsVisible="False" BackgroundColor="{StaticResource PrimaryFixed}" StrokeThickness="0" StrokeShape="RoundRectangle 12" Padding="12,8">
+     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+      <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+       <Label Text="ACTUALIZANDO ESTE PUNTO" FontFamily="InterSemiBold" FontSize="10" TextColor="{StaticResource BrandPrimaryDark}" />
+       <Label x:Name="UpdateLabel" Style="{StaticResource BogoBodySm}" FontSize="12" MaxLines="2" LineBreakMode="TailTruncation" />
+      </VerticalStackLayout>
+      <Button Grid.Column="1" Text="✕" FontSize="14" WidthRequest="36" HeightRequest="36" Padding="0" CornerRadius="18" BackgroundColor="Transparent"
+              TextColor="{StaticResource BrandPrimaryDark}" Clicked="OnCancelUpdateClicked" SemanticProperties.Description="Dejar de actualizar y crear un reporte nuevo" />
+     </Grid>
+    </Border>
 
-            <Border Style="{StaticResource BogoCard}" Padding="12,2"><Entry x:Name="AddressEntry" MaxLength="300" Placeholder="Dirección o referencia del lugar" FontFamily="JakartaRegular" FontSize="13"  TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}"/></Border>
-            <VerticalStackLayout Spacing="6"><Button Text="Introducir coordenadas manualmente" Clicked="OnManualLocationClicked" FontSize="11" BackgroundColor="Transparent" TextColor="{StaticResource BrandPrimary}" HorizontalOptions="Start" />
-             <Grid x:Name="ManualCoordinates" IsVisible="False" ColumnDefinitions="*,*" ColumnSpacing="8">
-              <Entry x:Name="LatitudeEntry" Placeholder="Latitud (4.65)" Keyboard="Numeric"  TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}"/>
-              <Entry x:Name="LongitudeEntry" Grid.Column="1" Placeholder="Longitud (-74.06)" Keyboard="Numeric"  TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}"/>
-             </Grid>
-            </VerticalStackLayout>
-            <!-- Categoría -->
-            <VerticalStackLayout Spacing="8">
-                <Grid ColumnDefinitions="*,Auto">
-                    <Label Text="Tipo de incidencia" Style="{StaticResource BogoLabel}" FontSize="14" />
-                    <Label Grid.Column="1" Text="Selecciona una opción" FontSize="11" Style="{StaticResource BogoBodySm}" />
-                </Grid>
-                <Grid x:Name="CategoriaGrid" ColumnDefinitions="*,*" RowDefinitions="96,96,96" ColumnSpacing="10" RowSpacing="10">
-                    <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource BogoCard}" Padding="12" BackgroundColor="{StaticResource BrandPrimary}">
-                        <Grid RowDefinitions="30,*" RowSpacing="8"><Image Source="ui_path_white.png" WidthRequest="24" HeightRequest="24" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Acera rota / Obstáculo" Style="{StaticResource BogoLabel}" FontSize="11" TextColor="White" VerticalOptions="End" /></Grid>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
-                    </Border>
-                    <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource BogoCard}" Padding="12" BackgroundColor="{StaticResource SurfaceLow}">
-                        <Grid RowDefinitions="30,*" RowSpacing="8"><Image Source="ui_light_amber.png" WidthRequest="24" HeightRequest="24" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Falta de iluminación" Style="{StaticResource BogoLabel}" FontSize="11" VerticalOptions="End" /></Grid>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
-                    </Border>
-                    <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource BogoCard}" Padding="12" BackgroundColor="{StaticResource SurfaceLow}">
-                        <Grid RowDefinitions="30,*" RowSpacing="8"><Image Source="ui_access_blue.png" WidthRequest="24" HeightRequest="24" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Rampa bloqueada / Inaccesible" Style="{StaticResource BogoLabel}" FontSize="11" VerticalOptions="End" /></Grid>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
-                    </Border>
-                    <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource BogoCard}" Padding="12" BackgroundColor="{StaticResource SurfaceLow}">
-                        <Grid RowDefinitions="30,*" RowSpacing="8"><Image Source="ui_warning_red.png" WidthRequest="24" HeightRequest="24" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Cruce peatonal peligroso" Style="{StaticResource BogoLabel}" FontSize="11" VerticalOptions="End" /></Grid>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
-                    </Border>
-                    <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource BogoCard}" Padding="12" BackgroundColor="{StaticResource SurfaceLow}">
-                        <Grid RowDefinitions="30,*" RowSpacing="8"><Image Source="ui_tools_amber.png" WidthRequest="24" HeightRequest="24" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Obra en vía peatonal" Style="{StaticResource BogoLabel}" FontSize="11" VerticalOptions="End" /></Grid>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
-                    </Border>
-                    <Border Grid.Row="2" Grid.Column="1" Style="{StaticResource BogoCard}" Padding="12" BackgroundColor="{StaticResource SurfaceLow}">
-                        <Grid RowDefinitions="30,*" RowSpacing="8"><Image Source="ui_shield_green.png" WidthRequest="24" HeightRequest="24" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Punto seguro / Recomendado" Style="{StaticResource BogoLabel}" FontSize="11" VerticalOptions="End" /></Grid>
-                        <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
-                    </Border>
-                </Grid>
-            </VerticalStackLayout>
+    <!-- 1. Ubicación: buscador con sugerencias + GPS + mapa en un solo bloque -->
+    <VerticalStackLayout Spacing="8">
+     <Label Text="¿Dónde?" Style="{StaticResource SectionTitle}" />
+     <Border Style="{StaticResource BogoCard}" Padding="8,2">
+      <Grid ColumnDefinitions="36,*,44" ColumnSpacing="4">
+       <ImageButton x:Name="AddressSearchButton" Source="ui_search_blue.png" Padding="8" BackgroundColor="Transparent" Clicked="OnAddressSearchClicked" SemanticProperties.Description="Buscar el lugar escrito" />
+       <Entry Grid.Column="1" x:Name="AddressEntry" MaxLength="300" ReturnType="Search" Completed="OnAddressSearchClicked" TextChanged="OnAddressChanged" ClearButtonVisibility="WhileEditing"
+              Placeholder="Dirección o lugar" FontFamily="JakartaRegular" FontSize="13"
+              TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}" SemanticProperties.Description="Dirección o lugar del reporte" />
+       <ImageButton Grid.Column="2" x:Name="GpsButton" Source="ui_location_blue.png" Padding="9" CornerRadius="12" BackgroundColor="{StaticResource PrimaryFixed}"
+                    WidthRequest="40" HeightRequest="40" Clicked="OnGpsClicked" SemanticProperties.Description="Usar mi ubicación actual" />
+      </Grid>
+     </Border>
+     <Border x:Name="AddressSuggestionsCard" Style="{StaticResource BogoCard}" Padding="6" IsVisible="False">
+      <VerticalStackLayout x:Name="AddressSuggestions" Spacing="2" />
+     </Border>
+     <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="0">
+      <Grid HeightRequest="190">
+       <maps:MapControl x:Name="LocationMap" />
+       <Border BackgroundColor="#D0131B2E" StrokeThickness="0" StrokeShape="RoundRectangle 16" Padding="12,4" HorizontalOptions="Center" VerticalOptions="Start" Margin="0,8">
+        <Label Text="Toca el mapa para ajustar" FontSize="11" TextColor="White" />
+       </Border>
+       <Border Style="{StaticResource BogoCard}" Margin="8" Padding="10,6" VerticalOptions="End">
+        <Label x:Name="UbicacionLabel" Text="Selecciona un punto en Bogotá" Style="{StaticResource BogoLabel}" FontSize="12" MaxLines="2" />
+       </Border>
+      </Grid>
+     </Border>
+     <Button x:Name="ManualToggle" Text="Más opciones: coordenadas manuales" Clicked="OnManualLocationClicked" FontSize="11" Padding="0" MinimumHeightRequest="28"
+             BackgroundColor="Transparent" TextColor="{StaticResource BrandPrimary}" HorizontalOptions="Start" />
+     <Grid x:Name="ManualCoordinates" IsVisible="False" ColumnDefinitions="*,*" ColumnSpacing="8">
+      <!-- Teclado de texto: el numérico de algunos Android no permite escribir el signo menos de la longitud. -->
+      <Entry x:Name="LatitudeEntry" Placeholder="Latitud (4.65)" Keyboard="Text" TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}" />
+      <Entry x:Name="LongitudeEntry" Grid.Column="1" Placeholder="Longitud (-74.06)" Keyboard="Text" TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}" />
+     </Grid>
+    </VerticalStackLayout>
 
-            <!-- Gravedad -->
-            <VerticalStackLayout Spacing="6">
-                <Grid ColumnDefinitions="*,Auto">
-                    <Label Text="Gravedad del obstáculo" Style="{StaticResource BogoLabel}" FontSize="14" />
-                    <Label x:Name="GravedadLabel" Grid.Column="1" Text="Moderado" FontSize="11"
-                           TextColor="{StaticResource TertiaryContainer}"
-                           FontFamily="{StaticResource FontBold}" />
-                </Grid>
-                <Border BackgroundColor="{StaticResource SurfaceContainer}" StrokeThickness="0" Padding="4">
-                    <Border.StrokeShape>
-                        <RoundRectangle CornerRadius="12" />
-                    </Border.StrokeShape>
-                    <Grid x:Name="GravedadGrid" ColumnDefinitions="*,*,*" ColumnSpacing="4">
-                        <Button Grid.Column="0" x:Name="BtnBajo" Text="Bajo" FontSize="12" CornerRadius="8"
-                                BackgroundColor="Transparent" TextColor="{StaticResource OnSurfaceVariant}"
-                                Clicked="OnGravedadClicked" />
-                        <Button Grid.Column="1" x:Name="BtnModerado" Text="Moderado" FontSize="12" CornerRadius="8"
-                                BackgroundColor="{StaticResource TertiaryFixed}" TextColor="{StaticResource OnTertiaryFixed}"
-                                Clicked="OnGravedadClicked" />
-                        <Button Grid.Column="2" x:Name="BtnCritico" Text="Crítico" FontSize="12" CornerRadius="8"
-                                BackgroundColor="Transparent" TextColor="{StaticResource OnSurfaceVariant}"
-                                Clicked="OnGravedadClicked" />
-                    </Grid>
-                </Border>
-            </VerticalStackLayout>
+    <!-- 2. Tipo de incidencia (el orden coincide con el código) -->
+    <VerticalStackLayout Spacing="8">
+     <Label Text="¿Qué pasa?" Style="{StaticResource SectionTitle}" />
+     <Grid x:Name="CategoriaGrid" ColumnDefinitions="*,*,*" RowDefinitions="70,70" ColumnSpacing="8" RowSpacing="8">
+      <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource BogoCard}" Padding="8" BackgroundColor="{StaticResource BrandPrimary}">
+       <Grid RowDefinitions="24,*" RowSpacing="4"><Image Source="ui_path_white.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Acera / obstáculo" Style="{StaticResource BogoLabel}" FontSize="11" TextColor="White" /></Grid>
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
+      </Border>
+      <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource BogoCard}" Padding="8" BackgroundColor="{StaticResource SurfaceLow}">
+       <Grid RowDefinitions="24,*" RowSpacing="4"><Image Source="ui_light_amber.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Iluminación" Style="{StaticResource BogoLabel}" FontSize="11" /></Grid>
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
+      </Border>
+      <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource BogoCard}" Padding="8" BackgroundColor="{StaticResource SurfaceLow}">
+       <Grid RowDefinitions="24,*" RowSpacing="4"><Image Source="ui_access_blue.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Accesibilidad" Style="{StaticResource BogoLabel}" FontSize="11" /></Grid>
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
+      </Border>
+      <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource BogoCard}" Padding="8" BackgroundColor="{StaticResource SurfaceLow}">
+       <Grid RowDefinitions="24,*" RowSpacing="4"><Image Source="ui_warning_red.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Cruce peligroso" Style="{StaticResource BogoLabel}" FontSize="11" /></Grid>
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
+      </Border>
+      <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource BogoCard}" Padding="8" BackgroundColor="{StaticResource SurfaceLow}">
+       <Grid RowDefinitions="24,*" RowSpacing="4"><Image Source="ui_tools_amber.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Obra" Style="{StaticResource BogoLabel}" FontSize="11" /></Grid>
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
+      </Border>
+      <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource BogoCard}" Padding="8" BackgroundColor="{StaticResource SurfaceLow}">
+       <Grid RowDefinitions="24,*" RowSpacing="4"><Image Source="ui_shield_green.png" WidthRequest="22" HeightRequest="22" HorizontalOptions="Start" /><Label Grid.Row="1" Text="Punto seguro" Style="{StaticResource BogoLabel}" FontSize="11" /></Grid>
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnCategoriaTapped" /></Border.GestureRecognizers>
+      </Border>
+     </Grid>
+    </VerticalStackLayout>
 
-            <VerticalStackLayout Spacing="8">
-             <Button Text="Evaluar el estado del punto (opcional)" Clicked="OnAssessmentClicked" Style="{StaticResource BogoSecondaryButton}" FontSize="12" />
-             <VerticalStackLayout x:Name="AssessmentPanel" IsVisible="False" Spacing="8">
-              <Label Text="Describe lo que observas. Estas valoraciones se muestran en el detalle del punto." Style="{StaticResource BogoBodySm}" />
-              <Border Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}" Padding="12,6"><VerticalStackLayout><Label Text="Iluminación" Style="{StaticResource BogoLabel}" /><Picker x:Name="LightingPicker" Title="Sin evaluar" TextColor="{StaticResource OnSurface}" FontFamily="JakartaRegular" TitleColor="{StaticResource Outline}"><Picker.Items><x:String>Sin evaluar</x:String><x:String>Buena</x:String><x:String>Deficiente</x:String><x:String>Sin alumbrado</x:String></Picker.Items></Picker></VerticalStackLayout></Border>
-              <Border Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}" Padding="12,6"><VerticalStackLayout><Label Text="Pavimento" Style="{StaticResource BogoLabel}" /><Picker x:Name="PavementPicker" Title="Sin evaluar" TextColor="{StaticResource OnSurface}" FontFamily="JakartaRegular" TitleColor="{StaticResource Outline}"><Picker.Items><x:String>Sin evaluar</x:String><x:String>Bueno</x:String><x:String>Deteriorado</x:String><x:String>Obstruido</x:String></Picker.Items></Picker></VerticalStackLayout></Border>
-              <Border Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}" Padding="12,6"><VerticalStackLayout><Label Text="Accesibilidad" Style="{StaticResource BogoLabel}" /><Picker x:Name="AccessibilityPicker" Title="Sin evaluar" TextColor="{StaticResource OnSurface}" FontFamily="JakartaRegular" TitleColor="{StaticResource Outline}"><Picker.Items><x:String>Sin evaluar</x:String><x:String>Apto</x:String><x:String>Con barreras</x:String><x:String>Inaccesible</x:String></Picker.Items></Picker></VerticalStackLayout></Border>
-              <Border Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}" Padding="12,6"><VerticalStackLayout><Label Text="Tráfico y ruido" Style="{StaticResource BogoLabel}" /><Picker x:Name="NoisePicker" Title="Sin evaluar" TextColor="{StaticResource OnSurface}" FontFamily="JakartaRegular" TitleColor="{StaticResource Outline}"><Picker.Items><x:String>Sin evaluar</x:String><x:String>Bajo</x:String><x:String>Medio</x:String><x:String>Alto</x:String></Picker.Items></Picker></VerticalStackLayout></Border>
-             </VerticalStackLayout>
-            </VerticalStackLayout>
-            <!-- Evidencia -->
-            <VerticalStackLayout Spacing="8">
-                <Label Text="Evidencia visual" Style="{StaticResource BogoLabel}" FontSize="14" />
-                <Image x:Name="PhotoPreview" HeightRequest="150" Aspect="AspectFill" IsVisible="False" />
-                <Button ImageSource="ui_camera_blue.png" ContentLayout="Left,8" x:Name="PhotoButton" Text="Tomar o adjuntar foto" Style="{StaticResource BogoSecondaryButton}"
-                        TextColor="{StaticResource BrandPrimary}" Clicked="OnFotoClicked" />
-            </VerticalStackLayout>
+    <!-- 3. Gravedad -->
+    <VerticalStackLayout Spacing="6">
+     <Grid ColumnDefinitions="*,Auto">
+      <Label Text="Gravedad" Style="{StaticResource SectionTitle}" />
+      <Label x:Name="GravedadLabel" Grid.Column="1" Text="Moderado" FontSize="11" TextColor="{StaticResource TertiaryContainer}" FontFamily="{StaticResource FontBold}" />
+     </Grid>
+     <Border BackgroundColor="{StaticResource SurfaceContainer}" StrokeThickness="0" Padding="4" StrokeShape="RoundRectangle 12">
+      <Grid x:Name="GravedadGrid" ColumnDefinitions="*,*,*" ColumnSpacing="4">
+       <Button Grid.Column="0" x:Name="BtnBajo" Text="Bajo" FontSize="12" CornerRadius="8" BackgroundColor="Transparent" TextColor="{StaticResource OnSurfaceVariant}" Clicked="OnGravedadClicked" />
+       <Button Grid.Column="1" x:Name="BtnModerado" Text="Moderado" FontSize="12" CornerRadius="8" BackgroundColor="{StaticResource TertiaryFixed}" TextColor="{StaticResource OnTertiaryFixed}" Clicked="OnGravedadClicked" />
+       <Button Grid.Column="2" x:Name="BtnCritico" Text="Crítico" FontSize="12" CornerRadius="8" BackgroundColor="Transparent" TextColor="{StaticResource OnSurfaceVariant}" Clicked="OnGravedadClicked" />
+      </Grid>
+     </Border>
+    </VerticalStackLayout>
 
-            <!-- Descripción -->
-            <VerticalStackLayout Spacing="6">
-                <Grid ColumnDefinitions="*,Auto">
-                    <Label Text="Detalles adicionales" Style="{StaticResource BogoLabel}" FontSize="14" />
-                    <Label Grid.Column="1" Text="Máx. 250 caract." FontSize="11" Style="{StaticResource BogoBodySm}" />
-                </Grid>
-                <Border Style="{StaticResource BogoCard}" Padding="8">
-                    <Editor x:Name="DescriptionEditor"
-                            HeightRequest="90"
-                            MaxLength="250"
-                            Placeholder="Describe detalles que ayuden a otros peatones..."
-                            PlaceholderColor="{StaticResource Outline}"
-                            TextColor="{StaticResource OnSurface}"
-                            FontSize="14" />
-                </Border>
-            </VerticalStackLayout>
+    <!-- 4. Descripción (obligatoria) -->
+    <VerticalStackLayout Spacing="6">
+     <Grid ColumnDefinitions="*,Auto">
+      <Label Text="Descripción *" Style="{StaticResource SectionTitle}" />
+      <Label x:Name="DescriptionCounter" Grid.Column="1" Text="0/250" FontSize="11" Style="{StaticResource BogoBodySm}" />
+     </Grid>
+     <Border x:Name="DescriptionField" Style="{StaticResource BogoCard}" Padding="8" Stroke="{StaticResource BrandError}">
+      <Editor x:Name="DescriptionEditor" HeightRequest="76" MaxLength="250" TextChanged="OnDescriptionChanged"
+              Placeholder="Ej.: andén roto frente a la tienda, sin luz en la noche"
+              PlaceholderColor="{StaticResource Outline}" TextColor="{StaticResource OnSurface}" FontSize="13" />
+     </Border>
+     <Label x:Name="DescriptionError" Text="Escribe una descripción corta de lo que pasa en el lugar." TextColor="{StaticResource BrandError}" FontSize="11" IsVisible="False" />
+    </VerticalStackLayout>
 
-            <Border Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}">
-             <VerticalStackLayout Spacing="8">
-              <Grid ColumnDefinitions="*,Auto"><Label Text="Compartir con la comunidad" Style="{StaticResource BogoLabel}" VerticalOptions="Center" /><Switch x:Name="CommunitySwitch" Grid.Column="1" OnColor="{StaticResource BrandPrimary}" /></Grid>
-              <Label x:Name="CommunityHint" Text="Inicia sesión para publicar. Puedes guardar este reporte solo en tu dispositivo." Style="{StaticResource BogoBodySm}" FontSize="11" />
-             </VerticalStackLayout>
-            </Border>
-            <!-- Anónimo -->
-            <Border Style="{StaticResource BogoCard}" Padding="12">
-                <Grid ColumnDefinitions="*,Auto">
-                    <VerticalStackLayout>
-                        <Label Text="Publicar en modo anónimo" Style="{StaticResource BogoLabel}" FontSize="13" />
-                        <Label Text="El reporte no mostrará tu nombre" FontSize="11" Style="{StaticResource BogoBodySm}" />
-                    </VerticalStackLayout>
-                    <Switch Grid.Column="1" x:Name="AnonimoSwitch" OnColor="{StaticResource BrandPrimary}" />
-                </Grid>
-            </Border>
+    <!-- 5. Condiciones nocturnas: dos preguntas rápidas de un toque (opcionales) -->
+    <VerticalStackLayout Spacing="8">
+     <Label Text="¿Cómo está de noche? (opcional)" Style="{StaticResource SectionTitle}" />
+     <Label Text="Iluminación" Style="{StaticResource BogoBodySm}" FontSize="11" />
+     <Grid x:Name="LightingChoices" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+      <Button Text="Buena" Style="{StaticResource ChoiceButton}" Clicked="OnLightingClicked" />
+      <Button Grid.Column="1" Text="Deficiente" Style="{StaticResource ChoiceButton}" Clicked="OnLightingClicked" />
+      <Button Grid.Column="2" Text="Sin alumbrado" Style="{StaticResource ChoiceButton}" Clicked="OnLightingClicked" />
+     </Grid>
+     <Label Text="Flujo de personas" Style="{StaticResource BogoBodySm}" FontSize="11" />
+     <Grid x:Name="FlowChoices" ColumnDefinitions="*,*,*" ColumnSpacing="6">
+      <Button Text="Concurrido" Style="{StaticResource ChoiceButton}" Clicked="OnFlowClicked" />
+      <Button Grid.Column="1" Text="Poco concurrido" Style="{StaticResource ChoiceButton}" Clicked="OnFlowClicked" />
+      <Button Grid.Column="2" Text="Solitario" Style="{StaticResource ChoiceButton}" Clicked="OnFlowClicked" />
+     </Grid>
+    </VerticalStackLayout>
 
-            <VerticalStackLayout Spacing="6">
-                <Button x:Name="PublicarBtn" Text="Guardar / publicar reporte"
-                        Style="{StaticResource BogoPrimaryButton}" Clicked="OnPublicarClicked" />
-                <Label Text="Elige si guardarlo aquí o compartirlo. Los ejemplos de prueba siempre son locales."
-                       FontSize="11" HorizontalTextAlignment="Center" Style="{StaticResource BogoBodySm}" />
-            </VerticalStackLayout>
-        </VerticalStackLayout>
-    </ScrollView>
+    <!-- 6. Fotos (hasta 3): miniaturas con ✕ para quitar -->
+    <VerticalStackLayout Spacing="6">
+     <HorizontalStackLayout x:Name="PhotoStrip" Spacing="8" IsVisible="False" />
+     <Button ImageSource="ui_camera_blue.png" ContentLayout="Left,8" x:Name="PhotoButton" Text="Agregar foto (opcional)" Style="{StaticResource BogoSecondaryButton}"
+             TextColor="{StaticResource BrandPrimary}" Clicked="OnFotoClicked" />
+     <Label x:Name="PhotoHint" Text="Hasta 3 fotos. Evita que se reconozcan rostros o placas." Style="{StaticResource BogoBodySm}" FontSize="11" />
+    </VerticalStackLayout>
+
+    <!-- 7. Compartir y anónimo: dos botones concretos, uno al lado del otro -->
+    <VerticalStackLayout Spacing="6">
+     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+      <Button x:Name="ShareButton" Text="👥  Compartir" Clicked="OnShareClicked" FontSize="13" FontFamily="InterSemiBold" CornerRadius="12" HeightRequest="46"
+              SemanticProperties.Description="Compartir el reporte con la comunidad" />
+      <Button x:Name="AnonButton" Grid.Column="1" Text="🕶️  Anónimo" Clicked="OnAnonClicked" FontSize="13" FontFamily="InterSemiBold" CornerRadius="12" HeightRequest="46"
+              SemanticProperties.Description="Publicar sin mostrar tu nombre" />
+     </Grid>
+     <Label x:Name="CommunityHint" Style="{StaticResource BogoBodySm}" FontSize="11" />
+    </VerticalStackLayout>
+
+    <Button x:Name="PublicarBtn" Text="Guardar en mi celular" Style="{StaticResource BogoPrimaryButton}" Clicked="OnPublicarClicked" />
+   </VerticalStackLayout>
+  </ScrollView>
   <ui:BottomNavigation Grid.Row="2" ActiveTab="reportar" />
  </Grid>
 </ui:StitchPage>
