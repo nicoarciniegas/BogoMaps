@@ -13,8 +13,7 @@ public sealed class FirebaseAuthClient(HttpClient http, string apiKey)
     public async Task<FirebaseSession> SignInAsync(string email, string password, bool register = false)
     {
         ValidateEmail(email);
-        if (string.IsNullOrEmpty(password) || (register && password.Length < 6))
-            throw new ArgumentException("La contraseña debe tener al menos 6 caracteres para crear una cuenta.");
+        if (CredentialRules.PasswordError(password, register) is { } passwordError) throw new ArgumentException(passwordError);
         return Session(await PostAsync(register ? "signUp" : "signInWithPassword", new { email = email.Trim(), password, returnSecureToken = true }));
     }
 
@@ -24,6 +23,9 @@ public sealed class FirebaseAuthClient(HttpClient http, string apiKey)
         var body = await new FormUrlEncodedContent(new Dictionary<string, string> { ["id_token"] = idToken, ["providerId"] = "google.com" }).ReadAsStringAsync();
         return Session(await PostAsync("signInWithIdp", new { postBody = body, requestUri = "http://localhost", returnSecureToken = true }));
     }
+
+    /// <summary>Cuenta anónima de solo lectura para el modo invitado (requiere el proveedor "Anónimo" activo en Firebase).</summary>
+    public async Task<FirebaseSession> AnonymousAsync() => Session(await PostAsync("signUp", new { returnSecureToken = true }));
 
     public async Task ResetAsync(string email)
     {
@@ -97,8 +99,7 @@ public sealed class FirebaseAuthClient(HttpClient http, string apiKey)
 
     private static void ValidateEmail(string email)
     {
-        if (!System.Net.Mail.MailAddress.TryCreate(email?.Trim(), out var address) || address.Address != email?.Trim())
-            throw new ArgumentException("Introduce un correo electrónico válido. El acceso con celular aún no está habilitado.");
+        if (CredentialRules.EmailError(email) is { } error) throw new ArgumentException(error);
     }
 }
 

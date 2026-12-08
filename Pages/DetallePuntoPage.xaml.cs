@@ -13,70 +13,83 @@ public partial class DetallePuntoPage : BogoMaps.Controls.StitchPage, IQueryAttr
     {
         base.OnAppearing();
         report = null;
-        PhotoImage.IsVisible = false; PhotoImage.Source = null;
+        Gallery.SetPhotos([]);
         NoPhoto.IsVisible = true;
+        NoPhotoLabel.Text = "Sin evidencia fotográfica";
         ReportTitle.Text = AddressLabel.Text = StatusLabel.Text = DetailsLabel.Text = EvidenceLabel.Text = "";
-        LightingValue.Text = PavementValue.Text = AccessibilityValue.Text = NoiseValue.Text = "…";
-        DetailConnectionNotice.Text = "Cargando reporte…";
-        GuardarBtn.IsEnabled = ConfirmarBtn.IsEnabled = false;
+        ReportDetailViews.FillAssessments(AssessmentChips, null);
+        DetailConnectionNotice.IsVisible = false;
+        ActionsRow.IsEnabled = false;
         ResolvedBtn.IsVisible = false;
         try
         {
             report = await ReportData.Instance.GetAsync(id ?? "");
             if (report == null) { await DisplayAlert("Reporte", "Este reporte no está disponible.", "OK"); await Shell.Current.GoToAsync(".."); return; }
             Render();
+            await LoadPhotosAsync(report);
         }
         catch (Exception ex) { await DisplayAlert("Reporte", ex is CommunityException or FirebaseAuthException ? ex.Message : "No fue posible cargar el reporte.", "OK"); }
+    }
+    private async Task LoadPhotosAsync(PedestrianReport shown)
+    {
+        Gallery.Caption = shown.Address;
+        if (ReportPhotos.Local(shown).Count == 0 && shown.IsShared) NoPhotoLabel.Text = "Buscando fotos…";
+        var photos = await ReportPhotos.ForDisplayAsync(shown);
+        if (report?.Id != shown.Id) return; // Se abrió otro reporte mientras se buscaban.
+        Gallery.SetPhotos(photos);
+        NoPhoto.IsVisible = photos.Count == 0;
+        NoPhotoLabel.Text = "Sin evidencia fotográfica";
+        EvidenceLabel.Text = photos.Count == 0 ? "" : photos.Count == 1 ? "Toca la foto para verla completa." : $"{photos.Count} fotos. Desliza o usa las flechas; toca para verlas completas.";
+        EvidenceLabel.IsVisible = photos.Count > 0;
     }
     private void Render()
     {
         if (report == null) return;
-        DetailConnectionNotice.Text = report.IsShared ? ReportData.Instance.Notice : "Reporte local de este dispositivo.";
+        // Solo se muestran avisos que requieren atención (sin conexión, copia local); no los de "actualizado".
+        DetailConnectionNotice.Text = report.IsShared && ReportData.Instance.NoticeIsWarning ? ReportData.Instance.Notice : "";
+        DetailConnectionNotice.IsVisible = DetailConnectionNotice.Text.Length > 0;
         ReportTitle.Text = report.Description;
         AddressLabel.Text = report.Address;
         StatusLabel.Text = (report.IsDemo ? "EJEMPLO FICTICIO · " : "") + report.Summary;
-        LightingValue.Text = report.Lighting;
-        PavementValue.Text = report.Pavement;
-        AccessibilityValue.Text = report.Accessibility;
-        NoiseValue.Text = report.Noise;
-        ApplyAssessment(LightingBadge, LightingValue, report.Lighting);
-        ApplyAssessment(PavementBadge, PavementValue, report.Pavement);
-        ApplyAssessment(AccessibilityBadge, AccessibilityValue, report.Accessibility);
-        ApplyAssessment(NoiseBadge, NoiseValue, report.Noise);
-        GuardarBtn.ImageSource = report.Saved ? "ui_save_green.png" : "ui_save_blue.png";
-        DetailsLabel.Text = $"Creado: {report.CreatedAt.ToLocalTime():g}\n{(report.Anonymous ? "Anónimo" : report.IsShared ? "Reporte comunitario" : "Reporte local")}\nCoordenadas: {report.Latitude:F6}, {report.Longitude:F6}" +
-            (report.ConfirmedAt.HasValue ? $"\nConfirmado en este dispositivo: {report.ConfirmedAt.Value.ToLocalTime():g}" : "");
-        GuardarBtn.IsEnabled = !updating;
-        ResolvedBtn.IsVisible = !report.IsShared || report.OwnerId == AuthenticationService.Instance.Current?.UserId;
-        ConfirmationInfo.Text = report.IsShared ? "Tu confirmación se registra para tu cuenta. No certifica la seguridad de una ruta." : "La confirmación se conserva en este dispositivo.";
-        GuardarBtn.Text = report.Saved ? "Quitar de guardados" : "Guardar punto";
+        ReportDetailViews.FillAssessments(AssessmentChips, report);
+        DetailsLabel.Text = $"Reportado el {report.CreatedAt.ToLocalTime():dd MMM yyyy · HH:mm}\n{(report.Anonymous ? "Anónimo" : report.IsShared ? "Reporte comunitario" : "Guardado en este celular")}" +
+            (report.ConfirmedAt.HasValue ? $"\nLo confirmaste el {report.ConfirmedAt.Value.ToLocalTime():dd MMM · HH:mm}" : "");
+        ActionsRow.IsEnabled = !updating;
+        ReportDetailViews.StyleAction(GuardarBtn, report.Saved ? "ui_save_green.png" : "ui_save_blue.png", report.Saved ? "Guardado" : "Guardar", active: report.Saved);
+        ReportDetailViews.StyleAction(ConfirmarBtn, report.Confirmed ? "ui_check_green.png" : "ui_check.png", report.Confirmed ? "Confirmado" : "Confirmar", active: report.Confirmed);
         ConfirmarBtn.IsEnabled = !report.Confirmed;
-        ConfirmarBtn.Text = report.Confirmed ? (report.IsShared ? "Confirmado por ti" : "Confirmado localmente") : "Confirmar estado";
-        ResolvedBtn.Text = report.Resolved ? "Reabrir reporte" : "Marcar como resuelto";
-        PhotoImage.IsVisible = report.Photo != null && File.Exists(report.Photo);
-        PhotoImage.Source = PhotoImage.IsVisible ? report.Photo : null;
-        NoPhoto.IsVisible = !PhotoImage.IsVisible;
-        EvidenceLabel.Text = PhotoImage.IsVisible ? (report.IsShared ? "Foto local del autor. La fotografía no está publicada." : "Foto adjunta al reporte, visible en la cabecera.") : "Este reporte no tiene una foto compartida.";
+        ReportDetailViews.StyleAction(FlagBtn, "ui_flag_red.png", "Reportar", danger: true);
+        // Reportar contenido solo aplica a publicaciones de otras cuentas.
+        var canFlag = report.IsShared && AuthenticationService.Instance.Current != null && report.OwnerId != AuthenticationService.Instance.Current.UserId;
+        FlagBtn.IsVisible = canFlag;
+        Grid.SetColumnSpan(ConfirmarBtn, canFlag ? 1 : 2);
+        ResolvedBtn.IsVisible = !report.IsShared || report.OwnerId == AuthenticationService.Instance.Current?.UserId;
+        ResolvedBtn.Text = report.Resolved ? "Reabrir reporte" : "Marcar como solucionado";
     }
-    private static void ApplyAssessment(Border badge, Label label, string value)
+    private async Task<bool> UpdateAsync(string action)
     {
-        var tone = CivicVisuals.Assessment(value);
-        badge.BackgroundColor = CivicVisuals.Surface(tone);
-        label.TextColor = CivicVisuals.Ink(tone);
-    }
-    private async Task UpdateAsync(string action)
-    {
-        if (report == null || updating) return;
+        if (report == null || updating) return false;
         updating = true;
         Content.IsEnabled = false;
-        try { report = await ReportData.Instance.ChangeAsync(report, action); }
-        catch (Exception ex) { await DisplayAlert("No se confirmó el cambio", ex is CommunityException or FirebaseAuthException or InvalidOperationException ? ex.Message : "No fue posible guardar el cambio. Revisa la conexión.", "OK"); }
+        try { report = await ReportData.Instance.ChangeAsync(report, action); return true; }
+        catch (Exception ex) { await DisplayAlert("No se confirmó el cambio", ex is CommunityException or FirebaseAuthException or InvalidOperationException ? ex.Message : "No fue posible guardar el cambio. Revisa la conexión.", "OK"); return false; }
         finally { updating = false; Content.IsEnabled = true; Render(); }
     }
     private async void OnGuardarClicked(object? sender, EventArgs e) => await UpdateAsync("save");
     private async void OnConfirmarClicked(object? sender, EventArgs e) => await UpdateAsync("confirm");
     private async void OnResolvedClicked(object? sender, EventArgs e) => await UpdateAsync("resolve");
-    private async void OnReportarCambioClicked(object? sender, EventArgs e) => await Shell.Current.GoToAsync("//reportar");
+    private async void OnFlagClicked(object? sender, EventArgs e)
+    {
+        var reason = await DisplayActionSheet("¿Por qué reportas este contenido?", "Cancelar", null, FirestoreReportClient.FlagReasons);
+        if (reason == null || !FirestoreReportClient.FlagReasons.Contains(reason)) return;
+        if (await UpdateAsync("flag:" + reason)) await DisplayAlert("Gracias", ReportData.Instance.Notice, "OK");
+    }
+    // Abre Reportar con el lugar, la categoría y la gravedad de este punto para contar cómo está ahora.
+    private async void OnReportarCambioClicked(object? sender, EventArgs e)
+    {
+        if (report != null) ReportarPage.StartUpdate(report);
+        await Shell.Current.GoToAsync("//reportar");
+    }
     private async void OnViewMapClicked(object? sender, EventArgs e)
     {
         if (report != null) await Shell.Current.GoToAsync($"//explorar?reportId={report.Id}");

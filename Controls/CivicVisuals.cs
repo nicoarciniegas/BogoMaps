@@ -26,9 +26,9 @@ public static class CivicVisuals
     { "Crítico" => CivicTone.Red, "Moderado" => CivicTone.Amber, _ => CivicTone.Blue };
     public static CivicTone Assessment(string value) => value switch
     {
-        "Buena" or "Bueno" or "Apto" or "Bajo" => CivicTone.Green,
-        "Deficiente" or "Deteriorado" or "Con barreras" or "Medio" => CivicTone.Amber,
-        "Sin alumbrado" or "Obstruido" or "Inaccesible" or "Alto" => CivicTone.Red,
+        "Buena" or "Bueno" or "Apto" or "Bajo" or "Concurrido" => CivicTone.Green,
+        "Deficiente" or "Deteriorado" or "Con barreras" or "Medio" or "Poco concurrido" => CivicTone.Amber,
+        "Sin alumbrado" or "Obstruido" or "Inaccesible" or "Alto" or "Solitario" => CivicTone.Red,
         _ => CivicTone.Muted
     };
 }

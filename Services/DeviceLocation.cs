@@ -23,5 +23,26 @@ public static class DeviceLocation
         }
         catch (Exception) { return null; } // Reverse geocoding is optional on desktop and offline devices.
     }
+    /// <summary>
+    /// Busca una dirección o lugar en Bogotá: primero con el geocodificador del dispositivo (bueno con direcciones
+    /// colombianas) y, si no lo encuentra, con Geoapify (tolera errores de escritura). Devuelve null si ninguno lo encuentra.
+    /// </summary>
+    public static async Task<Location?> SearchAsync(string query)
+    {
+        var device = await DeviceSearchAsync(query);
+        if (device != null) return device;
+        var place = await PlaceSearch.FindAsync(query);
+        return place == null ? null : new Location(place.Latitude, place.Longitude);
+    }
+    private static async Task<Location?> DeviceSearchAsync(string query)
+    {
+        try
+        {
+            var text = query.Contains("bogot", StringComparison.OrdinalIgnoreCase) ? query : $"{query}, Bogotá, Colombia";
+            var results = await Geocoding.Default.GetLocationsAsync(text).WaitAsync(TimeSpan.FromSeconds(8));
+            return results?.FirstOrDefault(l => l.Latitude is >= 3.7 and <= 4.9 && l.Longitude is >= -74.6 and <= -73.9);
+        }
+        catch (Exception) { return null; } // Sin red o sin geocodificador disponible.
+    }
 
 }

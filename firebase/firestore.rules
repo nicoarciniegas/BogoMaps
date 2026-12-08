@@ -2,11 +2,16 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function owns(uid) { return signedIn() && request.auth.uid == uid; }
+    // Las cuentas anónimas (modo invitado) solo pueden LEER; publicar, guardar, confirmar y reportar exige una cuenta real.
+    function realUser() { return signedIn() && request.auth.token.firebase.sign_in_provider != 'anonymous'; }
+    function owns(uid) { return realUser() && request.auth.uid == uid; }
+    // Lectura de los propios marcadores: también para la cuenta anónima (la app consulta favoritos/confirmaciones al cargar).
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     function moderator() { return signedIn() && request.auth.token.get('moderator', false) == true; }
     function validReport(d) {
+      // 'flow' (flujo de personas) es opcional para no invalidar los reportes publicados antes de existir el campo.
       return d.keys().hasAll(['ownerId','city','category','description','address','latitude','longitude','severity','anonymous','resolved','lighting','pavement','accessibility','noise','createdAt','updatedAt'])
-        && d.keys().hasOnly(['ownerId','city','category','description','address','latitude','longitude','severity','anonymous','resolved','lighting','pavement','accessibility','noise','createdAt','updatedAt'])
+        && d.keys().hasOnly(['ownerId','city','category','description','address','latitude','longitude','severity','anonymous','resolved','lighting','pavement','accessibility','noise','flow','createdAt','updatedAt'])
         && d.ownerId is string && d.ownerId.size() > 0 && d.ownerId.size() <= 128
         && d.city == 'bogota'
         && d.category in ['Aceras','Iluminación','Accesibilidad','Cruces','Obras','Punto seguro']
@@ -19,12 +24,13 @@ service cloud.firestore {
         && d.pavement in ['Sin evaluar','Bueno','Deteriorado','Obstruido']
         && d.accessibility in ['Sin evaluar','Apto','Con barreras','Inaccesible']
         && d.noise in ['Sin evaluar','Bajo','Medio','Alto']
+        && (!('flow' in d) || d.flow in ['Sin evaluar','Concurrido','Poco concurrido','Solitario'])
         && d.createdAt is timestamp && d.updatedAt is timestamp;
     }
     match /bogoReports/{reportId} {
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit != null && request.query.limit <= 50;
-      allow create: if signedIn() && reportId.matches('^[a-f0-9]{32}$')
+      allow create: if realUser() && reportId.matches('^[a-f0-9]{32}$')
         && validReport(request.resource.data) && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.resolved == false
         && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
@@ -32,6 +38,18 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['resolved','updatedAt'])
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
+      // Moderación: cada cuenta puede marcar una vez un reporte ajeno; nadie edita ni borra marcas desde la app.
+      match /flags/{uid} {
+        allow get: if owns(uid) || moderator();
+        allow list: if moderator();
+        allow create: if owns(uid) && exists(/databases/$(database)/documents/bogoReports/$(reportId))
+          && get(/databases/$(database)/documents/bogoReports/$(reportId)).data.ownerId != uid
+          && request.resource.data.keys().hasAll(['reason','createdAt'])
+          && request.resource.data.keys().hasOnly(['reason','createdAt'])
+          && request.resource.data.reason in ['Información falsa','Contenido ofensivo','Datos personales','Spam']
+          && request.resource.data.createdAt == request.time;
+        allow update, delete: if false;
+      }
     }
     match /bogoUsers/{uid}/{kind}/{reportId} {
       function validMarker() {
@@ -41,7 +59,7 @@ service cloud.firestore {
           && request.resource.data.reportId == reportId && request.resource.data.createdAt == request.time
           && exists(/databases/$(database)/documents/bogoReports/$(reportId));
       }
-      allow read: if owns(uid) && kind in ['favorites','confirmations'];
+      allow read: if isSelf(uid) && kind in ['favorites','confirmations'];
       allow create: if owns(uid) && validMarker();
       allow update: if owns(uid) && kind == 'favorites' && validMarker();
       allow delete: if owns(uid) && kind == 'favorites';

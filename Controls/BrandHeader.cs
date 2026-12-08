@@ -5,7 +5,10 @@ public sealed class BrandHeader : ContentView
     private readonly Label subtitle;
     private readonly Image mark;
     private readonly Button back;
+    private readonly ImageButton profile;
     public bool ShowBack { get => back.IsVisible; set { back.IsVisible = value; mark.IsVisible = !value; } }
+    /// <summary>Oculta el acceso directo a Perfil (por ejemplo, en la propia pantalla de Perfil).</summary>
+    public bool ShowProfile { get => profile.IsVisible; set => profile.IsVisible = value; }
     public string SectionTitle { get => subtitle.Text; set => subtitle.Text = value; }
     public BrandHeader()
     {
@@ -21,7 +24,7 @@ public sealed class BrandHeader : ContentView
         subtitle = new Label { FontFamily = "JakartaRegular", FontSize = 11, TextColor = Color.FromArgb("#737686") };
         var titles = new VerticalStackLayout { Spacing = 0, VerticalOptions = LayoutOptions.Center,
             Children = { new Label { Text = "BogoMaps", FontFamily = "JakartaBold", FontSize = 18, TextColor = Color.FromArgb("#131B2E") }, subtitle } };
-        var profile = new ImageButton { Source = "tab_perfil_active.png", WidthRequest = 40, HeightRequest = 40, Padding = 10,
+        profile = new ImageButton { Source = "tab_perfil_active.png", WidthRequest = 40, HeightRequest = 40, Padding = 10,
             CornerRadius = 14, BackgroundColor = Color.FromArgb("#EAEDFF"), VerticalOptions = LayoutOptions.Center };
         SemanticProperties.SetDescription(profile, "Ir a mi perfil");
         profile.Clicked += async (_, _) => await Shell.Current.GoToAsync("//perfil");

@@ -5,6 +5,8 @@ public sealed class AuthenticationService
 {
     public static AuthenticationService Instance { get; } = new();
     private const string SessionKey = "firebase.session.v1";
+    private const string GuestKey = "firebase.guest.v1";
+    private FirebaseSession? guest;
     private readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(30) };
     private readonly SemaphoreSlim stateGate = new(1, 1);
     private FirebaseAuthClient? client;
@@ -94,5 +96,31 @@ public sealed class AuthenticationService
         SecureStorage.Default.Remove(SessionKey);
         Current = null;
         LocalRepository.Instance.AccountId = null;
+    }
+
+    /// <summary>
+    /// Identidad anónima para que el invitado pueda LEER la comunidad. No es una cuenta: el invitado sigue usando
+    /// su almacenamiento local y las reglas de Firestore no le permiten publicar, guardar ni confirmar.
+    /// Lanza FirebaseAuthException si el proveedor "Anónimo" no está activo.
+    /// </summary>
+    public async Task<(string UserId, string Token)> GuestIdentityAsync()
+    {
+        await stateGate.WaitAsync();
+        try
+        {
+            var firebase = await ClientAsync();
+            if (guest == null && await SecureStorage.Default.GetAsync(GuestKey) is { } stored)
+                try { guest = JsonSerializer.Deserialize<FirebaseSession>(stored); } catch (JsonException) { guest = null; }
+            if (guest == null)
+                guest = await firebase.AnonymousAsync();
+            else if (guest.IdToken.Length == 0 || guest.ExpiresAt <= DateTimeOffset.UtcNow.AddMinutes(1))
+            {
+                try { guest = await firebase.RefreshAsync(guest); }
+                catch (FirebaseAuthException ex) when (SessionExpired(ex.Code)) { guest = await firebase.AnonymousAsync(); }
+            }
+            await SecureStorage.Default.SetAsync(GuestKey, JsonSerializer.Serialize(guest));
+            return (guest.UserId, guest.IdToken);
+        }
+        finally { stateGate.Release(); }
     }
 }

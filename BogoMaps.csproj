@@ -54,11 +54,12 @@
           BaseSize="512,512" />
 
 		<!-- Splash Screen -->
-		<MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#512BD4" BaseSize="128,128" />
+		<!-- Pantalla de carga con el logo de BogoMaps (ya no el de .NET). -->
+		<MauiSplashScreen Include="Resources\Splash\splash.png" Color="#FFFFFF" BaseSize="208,208" />
 
 		<!-- Images -->
 		<MauiImage Include="Resources\Images\*" Exclude="Resources\Images\*.md" />
-		<MauiImage Update="Resources\Images\dotnet_bot.png" Resize="True" BaseSize="300,185" />
+		<MauiImage Update="Resources\Images\bogomaps_logo.png" Resize="True" BaseSize="180,180" />
 		
 		<!-- Custom Fonts -->
 		<MauiFont Include="Resources\Fonts\Plus Jakarte Sans\static\PlusJakartaSans-Regular.ttf" />
@@ -75,6 +76,8 @@
 
     <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
         <PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.3.0.1" />
+        <!-- Google AdMob (fuente de ingresos del Canvas): banner no intrusivo solo en Android. -->
+        <PackageReference Include="Xamarin.GooglePlayServices.Ads.Lite" Version="123.6.0" />
     </ItemGroup>
 
 	<ItemGroup>

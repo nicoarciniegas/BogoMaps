@@ -10,65 +10,102 @@
             <Setter Property="StrokeThickness" Value="0" />
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="StrokeShape"><Setter.Value><RoundRectangle CornerRadius="12" /></Setter.Value></Setter>
+            <Setter Property="Stroke" Value="{StaticResource BrandError}" />
+        </Style>
+        <Style x:Key="FieldError" TargetType="Label">
+            <Setter Property="TextColor" Value="{StaticResource BrandError}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="IsVisible" Value="False" />
+        </Style>
+        <Style x:Key="PasswordRule" TargetType="Label">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextColor" Value="{StaticResource Outline}" />
         </Style>
     </ContentPage.Resources>
     <Grid x:Name="LoginForm" RowDefinitions="56,*">
-        <Grid Padding="16,4" ColumnDefinitions="44,*,44" BackgroundColor="{StaticResource Surface}">
-            <Button Text="←" FontSize="22" CornerRadius="12" BackgroundColor="{StaticResource SurfaceLow}"
-                    TextColor="{StaticResource OnSurface}" Clicked="OnBackClicked" SemanticProperties.Description="Explorar como invitado" />
-            <HorizontalStackLayout Grid.Column="1" Spacing="6" HorizontalOptions="Center" VerticalOptions="Center">
-                <Border BackgroundColor="{StaticResource BrandPrimary}" StrokeThickness="0" Padding="5,2" StrokeShape="RoundRectangle 7">
-                    <Label Text="▥" TextColor="White" FontSize="18" />
-                </Border>
+        <Grid Padding="16,4" BackgroundColor="{StaticResource Surface}">
+            <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="bogo_mark.png" WidthRequest="28" HeightRequest="28" VerticalOptions="Center" />
                 <Label Text="BogoMaps" FontFamily="JakartaBold" FontSize="18" TextColor="{StaticResource OnSurface}" VerticalOptions="Center" />
             </HorizontalStackLayout>
         </Grid>
         <ScrollView Grid.Row="1">
             <VerticalStackLayout Padding="16,20,16,24" Spacing="16" MaximumWidthRequest="440" HorizontalOptions="Fill">
                 <VerticalStackLayout Spacing="8">
-                    <Image Source="chatgpt_image_14_sept_2026_19_10_24.png" HeightRequest="88" WidthRequest="88"
+                    <Image Source="bogomaps_logo.png" HeightRequest="150" WidthRequest="150"
                            HorizontalOptions="Center" Aspect="AspectFit" SemanticProperties.Description="Logo de BogoMaps" />
                     <Border BackgroundColor="{StaticResource PrimaryFixed}" StrokeThickness="0" Padding="10,2"
                             HorizontalOptions="Center" StrokeShape="RoundRectangle 999">
-                        <Label Text="♿ COMUNIDAD CAMINANTE" FontSize="10" FontFamily="InterSemiBold" TextColor="{StaticResource BrandPrimaryDark}" />
+                        <Label Text="COMUNIDAD CAMINANTE" FontSize="10" FontFamily="InterSemiBold" TextColor="{StaticResource BrandPrimaryDark}" />
                     </Border>
                     <Label Text="Bienvenido a BogoMaps" FontFamily="JakartaExtraBold" FontSize="24"
                            TextColor="{StaticResource OnSurface}" HorizontalTextAlignment="Center" />
-                    <Label Text="Inicia sesión para reportar el estado de las vías, guardar tus rutas peatonales favoritas y cuidar a la comunidad caminante de Bogotá."
+                    <Label x:Name="IntroLabel" Text="Inicia sesión para reportar el estado de las vías, guardar tus rutas peatonales favoritas y cuidar a la comunidad caminante de Bogotá."
                            Style="{StaticResource BogoBodySm}" FontSize="12" LineHeight="1.3" HorizontalTextAlignment="Center" />
                 </VerticalStackLayout>
                 <Border Style="{StaticResource BogoCard}" Padding="16">
                     <VerticalStackLayout Spacing="12">
+                        <!-- Selector de modo: el mismo formulario sirve para iniciar sesión o crear una cuenta. -->
+                        <Border StrokeThickness="0" StrokeShape="RoundRectangle 14" BackgroundColor="{StaticResource SurfaceContainer}" Padding="4">
+                            <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                                <Button x:Name="ModeLoginButton" Text="Iniciar sesión" FontSize="12" FontFamily="InterSemiBold" CornerRadius="10" HeightRequest="38" Padding="4" Clicked="OnModeLoginClicked" />
+                                <Button x:Name="ModeRegisterButton" Grid.Column="1" Text="Crear cuenta" FontSize="12" FontFamily="InterSemiBold" CornerRadius="10" HeightRequest="38" Padding="4" Clicked="OnModeRegisterClicked" />
+                            </Grid>
+                        </Border>
+                        <Label x:Name="FormTitle" Text="Inicia sesión" Style="{StaticResource BogoH2}" />
                         <Label Text="Correo electrónico" Style="{StaticResource BogoLabel}" FontSize="11" />
-                        <Border Style="{StaticResource LoginField}">
+                        <Border x:Name="EmailField" Style="{StaticResource LoginField}" StrokeThickness="0">
                             <Grid ColumnDefinitions="24,*" ColumnSpacing="6">
                                 <Label Text="@" TextColor="{StaticResource Outline}" FontSize="22" VerticalOptions="Center" />
                                 <Entry Grid.Column="1" x:Name="UsuarioEntry" Placeholder="ejemplo@correo.com" Keyboard="Email"
-                                       ReturnType="Next" Completed="OnUsuarioCompleted"
+                                       ReturnType="Next" Completed="OnUsuarioCompleted" TextChanged="OnFieldChanged"
                                        FontFamily="JakartaRegular" FontSize="14" HeightRequest="48"
                                        TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}"
                                        SemanticProperties.Description="Correo electrónico" />
                             </Grid>
                         </Border>
+                        <Label x:Name="EmailError" Style="{StaticResource FieldError}" />
                         <Grid ColumnDefinitions="*,Auto">
                             <Label Text="Contraseña" Style="{StaticResource BogoLabel}" FontSize="11" />
-                            <Button Grid.Column="1" Text="¿Olvidaste tu contraseña?" Padding="0" MinimumHeightRequest="32"
+                            <Button Grid.Column="1" x:Name="RecoveryButton" Text="¿Olvidaste tu contraseña?" Padding="0" MinimumHeightRequest="32"
                                     FontSize="10" BackgroundColor="Transparent" TextColor="{StaticResource BrandPrimary}"
                                     Clicked="OnRecoveryClicked" />
                         </Grid>
-                        <Border Style="{StaticResource LoginField}">
+                        <Border x:Name="PasswordField" Style="{StaticResource LoginField}" StrokeThickness="0">
                             <Grid ColumnDefinitions="24,*,44" ColumnSpacing="6">
                                 <Image Source="login_lock.png" HeightRequest="20" WidthRequest="20" VerticalOptions="Center" />
                                 <Entry Grid.Column="1" x:Name="ClaveEntry" IsPassword="True" Placeholder="••••••••"
                                        FontFamily="JakartaRegular" FontSize="14" HeightRequest="48" ReturnType="Go"
-                                       Completed="OnLoginClicked" TextColor="{StaticResource OnSurface}"
+                                       Completed="OnClaveCompleted" TextChanged="OnFieldChanged" TextColor="{StaticResource OnSurface}"
                                        PlaceholderColor="{StaticResource Outline}" SemanticProperties.Description="Contraseña" />
                                 <Button Grid.Column="2" x:Name="MostrarClaveButton" ImageSource="login_eye.png" Padding="10"
                                         BackgroundColor="Transparent" TextColor="{StaticResource Outline}" Clicked="OnToggleClave"
                                         SemanticProperties.Description="Mostrar contraseña" />
                             </Grid>
                         </Border>
-                        <Button Text="Iniciar sesión →" Style="{StaticResource BogoPrimaryButton}" Clicked="OnLoginClicked">
+                        <Label x:Name="PasswordError" Style="{StaticResource FieldError}" />
+                        <!-- Requisitos de contraseña segura (solo al crear cuenta); se marcan mientras se escribe. -->
+                        <VerticalStackLayout x:Name="PasswordRules" Spacing="2" IsVisible="False">
+                            <Label x:Name="RuleLength" Text="○ Al menos 8 caracteres" Style="{StaticResource PasswordRule}" />
+                            <Label x:Name="RuleUpper" Text="○ Una letra mayúscula" Style="{StaticResource PasswordRule}" />
+                            <Label x:Name="RuleLower" Text="○ Una letra minúscula" Style="{StaticResource PasswordRule}" />
+                            <Label x:Name="RuleDigit" Text="○ Un número" Style="{StaticResource PasswordRule}" />
+                            <Label x:Name="RuleSymbol" Text="○ Un símbolo (por ejemplo ! # - _)" Style="{StaticResource PasswordRule}" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout x:Name="ConfirmSection" Spacing="12" IsVisible="False">
+                            <Label Text="Confirmar contraseña" Style="{StaticResource BogoLabel}" FontSize="11" />
+                            <Border x:Name="ConfirmField" Style="{StaticResource LoginField}" StrokeThickness="0">
+                                <Grid ColumnDefinitions="24,*" ColumnSpacing="6">
+                                    <Image Source="login_lock.png" HeightRequest="20" WidthRequest="20" VerticalOptions="Center" />
+                                    <Entry Grid.Column="1" x:Name="ConfirmEntry" IsPassword="True" Placeholder="Repite la contraseña"
+                                           FontFamily="JakartaRegular" FontSize="14" HeightRequest="48" ReturnType="Go"
+                                           Completed="OnSubmitClicked" TextChanged="OnFieldChanged" TextColor="{StaticResource OnSurface}"
+                                           PlaceholderColor="{StaticResource Outline}" SemanticProperties.Description="Confirmar contraseña" />
+                                </Grid>
+                            </Border>
+                            <Label x:Name="ConfirmError" Style="{StaticResource FieldError}" />
+                        </VerticalStackLayout>
+                        <Button x:Name="SubmitButton" Text="Iniciar sesión →" Style="{StaticResource BogoPrimaryButton}" Clicked="OnSubmitClicked">
                             <Button.Shadow><Shadow Brush="#2563EB" Offset="0,4" Radius="8" Opacity="0.2" /></Button.Shadow>
                         </Button>
                         <Grid ColumnDefinitions="*,Auto,*" ColumnSpacing="8" Margin="0,4">
@@ -77,10 +114,10 @@
                             <BoxView Grid.Column="2" HeightRequest="1" Color="{StaticResource SurfaceContainer}" VerticalOptions="Center" />
                         </Grid>
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                            <Button Text="Google" ImageSource="google_signin.png" ContentLayout="Left,6" FontFamily="InterMedium" FontSize="12"
+                            <Button x:Name="GoogleButton" Text="Google" ImageSource="google_signin.png" ContentLayout="Left,6" FontFamily="InterMedium" FontSize="12"
                                     BackgroundColor="{StaticResource SurfaceLow}" TextColor="{StaticResource OnSurface}"
                                     CornerRadius="12" HeightRequest="48" Clicked="OnGoogleClicked" SemanticProperties.Description="Continuar con Google" />
-                            <Button Grid.Column="1" Text="Apple" FontFamily="InterMedium" FontSize="12"
+                            <Button x:Name="AppleButton" Grid.Column="1" Text="Apple" FontFamily="InterMedium" FontSize="12"
                                     BackgroundColor="{StaticResource SurfaceLow}" TextColor="{StaticResource OnSurface}"
                                     CornerRadius="12" HeightRequest="48" Clicked="OnAppleClicked" SemanticProperties.Description="Continuar con Apple" />
                         </Grid>
@@ -99,11 +136,6 @@
                         <Label Grid.Column="2" Text="›" FontSize="24" TextColor="{StaticResource Outline}" VerticalOptions="Center" />
                     </Grid>
                 </Border>
-                <HorizontalStackLayout HorizontalOptions="Center" Spacing="4">
-                    <Label Text="¿No tienes una cuenta?" Style="{StaticResource BogoBodySm}" FontSize="12" VerticalOptions="Center" />
-                    <Button Text="Regístrate gratis" Padding="0" MinimumHeightRequest="32" FontSize="12" BackgroundColor="Transparent"
-                            TextColor="{StaticResource BrandPrimary}" Clicked="OnRegisterClicked" />
-                </HorizontalStackLayout>
                 <Border BackgroundColor="{StaticResource SurfaceLow}" StrokeThickness="0" Padding="12,10" StrokeShape="RoundRectangle 12">
                     <Grid ColumnDefinitions="24,*" ColumnSpacing="6">
                         <Image Source="login_shield.png" HeightRequest="18" WidthRequest="18" VerticalOptions="Center" />
@@ -116,5 +148,12 @@
         <ActivityIndicator x:Name="AuthBusy" Grid.RowSpan="2" IsVisible="False" IsRunning="False"
                            Color="{StaticResource BrandPrimary}" HorizontalOptions="Center" VerticalOptions="Center"
                            InputTransparent="True" SemanticProperties.Description="Conectando con Firebase" />
+        <!-- Cubre el formulario mientras se restaura la sesión, para que no parpadee antes de ir a Explorar. -->
+        <Grid x:Name="RestoreOverlay" Grid.RowSpan="2" BackgroundColor="White" ZIndex="10">
+            <VerticalStackLayout Spacing="18" HorizontalOptions="Center" VerticalOptions="Center">
+                <Image Source="bogomaps_logo.png" WidthRequest="180" HeightRequest="180" Aspect="AspectFit" SemanticProperties.Description="BogoMaps" />
+                <ActivityIndicator IsRunning="True" Color="{StaticResource BrandPrimary}" WidthRequest="32" HeightRequest="32" />
+            </VerticalStackLayout>
+        </Grid>
     </Grid>
 </ContentPage>

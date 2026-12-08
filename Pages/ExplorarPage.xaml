@@ -4,16 +4,20 @@
  xmlns:ui="clr-namespace:BogoMaps.Controls"
  xmlns:maps="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
  x:Class="BogoMaps.Pages.ExplorarPage" Title="Explorar">
- <Grid RowDefinitions="*,70" BackgroundColor="{StaticResource Surface}">
+ <Grid RowDefinitions="*,Auto,70" BackgroundColor="{StaticResource Surface}">
   <Grid x:Name="MapViewport" IsClippedToBounds="True">
    <maps:MapControl x:Name="CityMap" />
      <VerticalStackLayout x:Name="SearchOverlay" ZIndex="1" Padding="12" Spacing="10" VerticalOptions="Start">
       <Border Style="{StaticResource BogoCard}" Padding="6">
        <Grid ColumnDefinitions="30,*,Auto" ColumnSpacing="4">
         <Image Source="ui_search.png" WidthRequest="22" HeightRequest="22" VerticalOptions="Center" />
-        <Entry x:Name="SearchEntry" Grid.Column="1" Placeholder="Buscar calle, barrio o punto…" FontFamily="JakartaRegular" FontSize="12" TextChanged="OnSearchChanged" Completed="OnSearchCompleted" Focused="OnSearchFocused"  TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}"/>
+        <Entry x:Name="SearchEntry" Grid.Column="1" Placeholder="Buscar dirección, barrio o reporte…" ReturnType="Search" ClearButtonVisibility="WhileEditing" FontFamily="JakartaRegular" FontSize="12" TextChanged="OnSearchChanged" Completed="OnSearchCompleted" Focused="OnSearchFocused"  TextColor="{StaticResource OnSurface}" PlaceholderColor="{StaticResource Outline}"/>
         <Button Grid.Column="2" ImageSource="ui_location_blue.png" ContentLayout="Left,4" Text="Cerca de mí" FontSize="11" HeightRequest="42" Padding="10,0" CornerRadius="12" BackgroundColor="{StaticResource PrimaryFixed}" TextColor="{StaticResource BrandPrimaryDark}" Clicked="OnNearMeClicked" />
        </Grid>
+      </Border>
+      <!-- Sugerencias mientras se escribe: reportes que coinciden y lugares/direcciones de Bogotá. -->
+      <Border x:Name="SuggestionsCard" Style="{StaticResource BogoCard}" Padding="6" IsVisible="False">
+       <VerticalStackLayout x:Name="SuggestionsList" Spacing="2" />
       </Border>
       <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
        <HorizontalStackLayout x:Name="FilterChips" Spacing="6">
@@ -49,6 +53,11 @@
       </ScrollView>
      </VerticalStackLayout>
      <VerticalStackLayout x:Name="MapZoomButtons" ZIndex="1" HorizontalOptions="End" VerticalOptions="End" Padding="0" Margin="12,0,12,124" Spacing="8">
+      <!-- El fondo queda fijo; solo el icono gira mientras se actualiza. -->
+      <Border x:Name="RefreshCommunityButton" WidthRequest="44" HeightRequest="44" BackgroundColor="White" StrokeThickness="0" StrokeShape="RoundRectangle 12" SemanticProperties.Description="Actualizar reportes de la comunidad">
+       <Label x:Name="RefreshIcon" Text="↻" FontSize="22" TextColor="{StaticResource BrandPrimary}" HorizontalOptions="Center" VerticalOptions="Center" />
+       <Border.GestureRecognizers><TapGestureRecognizer Tapped="OnRefreshCommunityClicked" /></Border.GestureRecognizers>
+      </Border>
       <Button Text="+" FontSize="24" WidthRequest="44" HeightRequest="44" Padding="0" BackgroundColor="White" TextColor="{StaticResource OnSurface}" CornerRadius="12" Clicked="OnZoomInClicked" SemanticProperties.Description="Acercar mapa" />
       <Button Text="−" FontSize="24" WidthRequest="44" HeightRequest="44" Padding="0" BackgroundColor="White" TextColor="{StaticResource OnSurface}" CornerRadius="12" Clicked="OnZoomOutClicked" SemanticProperties.Description="Alejar mapa" />
      </VerticalStackLayout>
@@ -59,7 +68,7 @@
    <ui:MapBottomSheet x:Name="ReportSheet" ZIndex="3">
     <ui:MapBottomSheet.SheetContent>
      <VerticalStackLayout Padding="16,8,16,24" Spacing="14">
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+      <Grid x:Name="SelectedHeader" ColumnDefinitions="Auto,*" ColumnSpacing="10">
        <ui:IconBadge x:Name="SelectedIcon" Icon="ui_compass" Tone="Blue" />
        <VerticalStackLayout Grid.Column="1" Spacing="4" VerticalOptions="Center">
         <Border x:Name="SelectedBadge" BackgroundColor="{StaticResource PrimaryFixed}" StrokeThickness="0" StrokeShape="RoundRectangle 8" Padding="8,4" HorizontalOptions="Start">
@@ -71,44 +80,46 @@
       <Label x:Name="SelectedAddress" Text="Selecciona un punto o explora los reportes cercanos." Style="{StaticResource BogoBodySm}" />
       <Button x:Name="SelectedAction" Text="Crear un reporte" Clicked="OnSelectedClicked" Style="{StaticResource BogoPrimaryButton}" />
       <VerticalStackLayout x:Name="ExpandedDetails" IsVisible="False" Spacing="14">
-       <Label Text="Información del punto" Style="{StaticResource BogoH2}" />
        <Label x:Name="SelectedFullDescription" Style="{StaticResource BogoBody}" />
-       <Image x:Name="SelectedPhoto" Aspect="AspectFill" HeightRequest="180" IsVisible="False" />
-       <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="10">
-        <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceContainer}" Padding="12">
-         <VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_light" Tone="Amber" WidthRequest="32" HeightRequest="32" /><Label Text="Iluminación" Style="{StaticResource BogoLabel}" FontSize="11" /><Label x:Name="SheetLighting" FontFamily="JakartaBold" FontSize="13" /></VerticalStackLayout>
-        </Border>
-        <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceContainer}" Padding="12">
-         <VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_tools" Tone="Green" WidthRequest="32" HeightRequest="32" /><Label Text="Pavimento" Style="{StaticResource BogoLabel}" FontSize="11" /><Label x:Name="SheetPavement" FontFamily="JakartaBold" FontSize="13" /></VerticalStackLayout>
-        </Border>
-        <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceContainer}" Padding="12">
-         <VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_access" Tone="Blue" WidthRequest="32" HeightRequest="32" /><Label Text="Accesibilidad" Style="{StaticResource BogoLabel}" FontSize="11" /><Label x:Name="SheetAccessibility" FontFamily="JakartaBold" FontSize="13" /></VerticalStackLayout>
-        </Border>
-        <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceContainer}" Padding="12">
-         <VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_noise" Tone="Blue" WidthRequest="32" HeightRequest="32" /><Label Text="Tráfico y ruido" Style="{StaticResource BogoLabel}" FontSize="11" /><Label x:Name="SheetNoise" FontFamily="JakartaBold" FontSize="13" /></VerticalStackLayout>
-        </Border>
-       </Grid>
-       <Label x:Name="SheetConnectionNotice" Style="{StaticResource BogoBodySm}" FontSize="11" />
+       <ui:PhotoGallery x:Name="SelectedGallery" HeightRequest="180" CornerRadius="12" />
+       <!-- Valoraciones: solo iluminación y flujo de personas, como chips -->
+       <FlexLayout x:Name="SheetAssessments" Wrap="Wrap" AlignItems="Start" />
+       <Label x:Name="SheetConnectionNotice" Style="{StaticResource BogoBodySm}" FontSize="11" TextColor="{StaticResource BrandError}" IsVisible="False" />
        <VerticalStackLayout x:Name="SheetActions" Spacing="8">
-        <Button x:Name="SheetSaveButton" Text="Guardar punto" Clicked="OnSheetSaveClicked" Style="{StaticResource BogoSecondaryButton}" />
-        <Button x:Name="SheetConfirmButton" Text="Confirmar estado" Clicked="OnSheetConfirmClicked" Style="{StaticResource BogoPrimaryButton}" />
-        <Button x:Name="SheetResolveButton" Text="Marcar como resuelto" Clicked="OnSheetResolveClicked" Style="{StaticResource BogoSecondaryButton}" />
+        <!-- Acciones en una fila: icono + una palabra -->
+        <Grid x:Name="SheetActionRow" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+         <Button x:Name="SheetSaveButton" Clicked="OnSheetSaveClicked" />
+         <Button x:Name="SheetConfirmButton" Grid.Column="1" Clicked="OnSheetConfirmClicked" />
+         <Button x:Name="SheetFlagButton" Grid.Column="2" Clicked="OnSheetFlagClicked" />
+        </Grid>
+        <Button x:Name="SheetResolveButton" Text="Marcar como solucionado" Clicked="OnSheetResolveClicked" Style="{StaticResource BogoSecondaryButton}" FontSize="12" />
        </VerticalStackLayout>
-       <Label Text="Las valoraciones son observaciones de los reportes; no certifican la seguridad de una ruta." Style="{StaticResource BogoBodySm}" FontSize="10" />
+       <Label Text="Las valoraciones son observaciones de la comunidad; no certifican la seguridad de una ruta." Style="{StaticResource BogoBodySm}" FontSize="10" />
       </VerticalStackLayout>
-     <Label x:Name="CommunityNotice" Text="Tus reportes locales" Style="{StaticResource BogoBodySm}" FontSize="11" />
-     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-      <Button x:Name="RefreshCommunityButton" Text="Actualizar comunidad" Clicked="OnRefreshCommunityClicked" Style="{StaticResource BogoSecondaryButton}" FontSize="11" />
-      <Button x:Name="MoreCommunityButton" Grid.Column="1" IsVisible="False" Text="Cargar más" Clicked="OnMoreCommunityClicked" Style="{StaticResource BogoSecondaryButton}" FontSize="11" />
+     <!-- Separación clara entre el punto elegido (arriba) y la lista de reportes (abajo) -->
+     <BoxView HeightRequest="8" Color="{StaticResource SurfaceHigh}" Margin="-16,8,-16,0" />
+     <Label x:Name="CommunityNotice" Style="{StaticResource BogoBodySm}" FontSize="11" IsVisible="False" />
+     <VerticalStackLayout Spacing="2">
+      <Label Text="Reportes recientes" Style="{StaticResource BogoH2}" />
+      <Label Text="Toca «Ver detalle» para abrir un reporte arriba." Style="{StaticResource BogoBodySm}" FontSize="11" />
+     </VerticalStackLayout>
+     <!-- Alcance: filtra por distancia a tu ubicación (si se conoce) -->
+     <Grid x:Name="RangeChoices" ColumnDefinitions="*,*,*,*" ColumnSpacing="6">
+      <Button Text="1 km" CommandParameter="1" Clicked="OnRangeClicked" FontSize="11" CornerRadius="10" HeightRequest="34" Padding="2,0" />
+      <Button Grid.Column="1" Text="3 km" CommandParameter="3" Clicked="OnRangeClicked" FontSize="11" CornerRadius="10" HeightRequest="34" Padding="2,0" />
+      <Button Grid.Column="2" Text="5 km" CommandParameter="5" Clicked="OnRangeClicked" FontSize="11" CornerRadius="10" HeightRequest="34" Padding="2,0" />
+      <Button Grid.Column="3" Text="Toda la ciudad" CommandParameter="0" Clicked="OnRangeClicked" FontSize="11" CornerRadius="10" HeightRequest="34" Padding="2,0" />
      </Grid>
-     <Label Text="Reportes recientes" Style="{StaticResource BogoH2}" />
-     <Label Text="Azul: bajo · Ámbar: moderado · Rojo: crítico · Verde: resuelto" Style="{StaticResource BogoBodySm}" FontSize="11" />
+     <Label x:Name="RangeHint" Style="{StaticResource BogoBodySm}" FontSize="11" />
+     <Label Text="Azul: bajo · Ámbar: moderado · Rojo: crítico · Verde: solucionado" Style="{StaticResource BogoBodySm}" FontSize="11" />
      <VerticalStackLayout x:Name="ReportList" Spacing="12" />
+     <Button x:Name="MoreCommunityButton" IsVisible="False" Text="Cargar más reportes" Clicked="OnMoreCommunityClicked" Style="{StaticResource BogoSecondaryButton}" FontSize="12" />
 
      </VerticalStackLayout>
     </ui:MapBottomSheet.SheetContent>
    </ui:MapBottomSheet>
   </Grid>
-  <ui:BottomNavigation Grid.Row="1" ActiveTab="explorar" />
+  <ui:AdBanner Grid.Row="1" Placement="Explorar" />
+  <ui:BottomNavigation Grid.Row="2" ActiveTab="explorar" />
  </Grid>
 </ui:StitchPage>

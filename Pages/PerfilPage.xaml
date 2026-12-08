@@ -4,8 +4,8 @@
  xmlns:ui="clr-namespace:BogoMaps.Controls"
  xmlns:maps="clr-namespace:Mapsui.UI.Maui;assembly=Mapsui.UI.Maui"
  x:Class="BogoMaps.Pages.PerfilPage" Title="Perfil">
- <Grid RowDefinitions="62,*,70" BackgroundColor="{StaticResource Surface}">
-  <ui:BrandHeader SectionTitle="Perfil" />
+ <Grid RowDefinitions="62,*,Auto,70" BackgroundColor="{StaticResource Surface}">
+  <ui:BrandHeader SectionTitle="Perfil" ShowProfile="False" />
   <ScrollView Grid.Row="1">
    <VerticalStackLayout Padding="16" Spacing="22">
     <Border Style="{StaticResource BogoCard}" Padding="24">
@@ -24,21 +24,22 @@
     <VerticalStackLayout Spacing="10">
      <Label Text="Impacto ciudadano" Style="{StaticResource BogoH2}" />
      <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-      <Border Grid.Column="0" Style="{StaticResource BogoCard}"><VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_flag" Tone="Blue" /><Label x:Name="ReportCount" FontFamily="JakartaBold" FontSize="28" TextColor="{StaticResource OnSurface}" /><Label Text="Reportes propios cargados" Style="{StaticResource BogoBodySm}" FontSize="11" /></VerticalStackLayout></Border>
-      <Border Grid.Column="1" Style="{StaticResource BogoCard}"><VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_check" Tone="Green" /><Label x:Name="ConfirmationCount" FontFamily="JakartaBold" FontSize="28" TextColor="{StaticResource OnSurface}" /><Label Text="Confirmaciones cargadas" Style="{StaticResource BogoBodySm}" FontSize="11" /></VerticalStackLayout></Border>
+      <Border Grid.Column="0" Style="{StaticResource BogoCard}"><VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_flag" Tone="Blue" /><Label x:Name="ReportCount" FontFamily="JakartaBold" FontSize="28" TextColor="{StaticResource OnSurface}" /><Label Text="Mis reportes" Style="{StaticResource BogoBodySm}" FontSize="11" /></VerticalStackLayout></Border>
+      <Border Grid.Column="1" Style="{StaticResource BogoCard}"><VerticalStackLayout Spacing="8"><ui:IconBadge Icon="ui_check" Tone="Green" /><Label x:Name="ConfirmationCount" FontFamily="JakartaBold" FontSize="28" TextColor="{StaticResource OnSurface}" /><Label Text="Confirmaciones" Style="{StaticResource BogoBodySm}" FontSize="11" /></VerticalStackLayout></Border>
      </Grid>
     </VerticalStackLayout>
     <Border StrokeThickness="0" StrokeShape="RoundRectangle 16" BackgroundColor="{StaticResource SurfaceContainer}" Padding="4">
      <Grid ColumnDefinitions="*,*,*" ColumnSpacing="3">
       <Button x:Name="TabActivos" Text="Activos" CommandParameter="Activos" Clicked="OnTabClicked" FontSize="11" CornerRadius="12" Padding="4" />
-      <Button x:Name="TabResueltos" Grid.Column="1" Text="Resueltos" CommandParameter="Resueltos" Clicked="OnTabClicked" FontSize="11" CornerRadius="12" Padding="4" />
+       <Button x:Name="TabResueltos" Grid.Column="1" Text="Solucionados" CommandParameter="Resueltos" Clicked="OnTabClicked" FontSize="11" CornerRadius="12" Padding="4" />
       <Button x:Name="TabGuardados" Grid.Column="2" Text="Guardados" CommandParameter="Guardados" Clicked="OnTabClicked" FontSize="11" CornerRadius="12" Padding="4" />
      </Grid>
     </Border>
-    <Label x:Name="ProfileCommunityNotice" Style="{StaticResource BogoBodySm}" FontSize="11" />
+    <!-- Explica la pestaña elegida (por ejemplo, qué significa "Solucionados"). -->
+    <Label x:Name="TabHint" Style="{StaticResource BogoBodySm}" FontSize="11" />
+    <Label x:Name="ProfileCommunityNotice" Style="{StaticResource BogoBodySm}" FontSize="11" TextColor="{StaticResource BrandError}" IsVisible="False" />
     <Button x:Name="MoreProfileButton" IsVisible="False" Text="Cargar más reportes" Clicked="OnMoreProfileClicked" Style="{StaticResource BogoSecondaryButton}" />
     <VerticalStackLayout x:Name="ReportList" Spacing="12" />
-    <Label Text="Los reportes privados y de prueba permanecen locales. Los reportes que publiques están disponibles para la comunidad." Style="{StaticResource BogoBodySm}" FontSize="11" />
     <Border x:Name="LegacyImportPanel" IsVisible="False" Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}">
      <VerticalStackLayout Spacing="8">
       <Label Text="Reportes de tu versión anterior" Style="{StaticResource BogoH2}" />
@@ -48,19 +49,19 @@
     </Border>
     <Border x:Name="DemoPanel" IsVisible="False" Style="{StaticResource BogoCard}" BackgroundColor="{StaticResource SurfaceLow}">
      <VerticalStackLayout Spacing="10">
-      <Label Text="Pruebas locales · Desarrollo" Style="{StaticResource BogoH2}" />
-      <Label Text="Carga seis ejemplos ficticios para probar mapa, filtros, estados y favoritos. Solo afectan a la cuenta actual o al invitado actual." Style="{StaticResource BogoBodySm}" />
-      <Button Text="Cargar datos de prueba" Clicked="OnLoadSamplesClicked" Style="{StaticResource BogoPrimaryButton}" />
-      <Button Text="Cargar ejemplos originales de Stitch" Clicked="OnLoadOriginalExamplesClicked" Style="{StaticResource BogoSecondaryButton}" />
-      <Button Text="Retirar datos de prueba" Clicked="OnRemoveSamplesClicked" Style="{StaticResource BogoSecondaryButton}" />
-      <Label Text="Archivo local de esta sesión" Style="{StaticResource BogoLabel}" />
-      <Label x:Name="StoragePathLabel" LineBreakMode="CharacterWrap" Style="{StaticResource BogoBodySm}" FontSize="10" />
-      <Button Text="Copiar ruta del archivo" Clicked="OnCopyStoragePathClicked" Style="{StaticResource BogoSecondaryButton}" />
+      <!-- Solo aparece en compilaciones Debug. -->
+      <Label Text="Datos de prueba" Style="{StaticResource BogoH2}" />
+      <Label Text="Carga seis ejemplos ficticios para probar el mapa, los filtros y los guardados." Style="{StaticResource BogoBodySm}" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+       <Button Text="Cargar ejemplos" Clicked="OnLoadSamplesClicked" Style="{StaticResource BogoPrimaryButton}" FontSize="12" />
+       <Button Grid.Column="1" Text="Retirar ejemplos" Clicked="OnRemoveSamplesClicked" Style="{StaticResource BogoSecondaryButton}" FontSize="12" />
+      </Grid>
      </VerticalStackLayout>
     </Border>
-    <Button Text="Cerrar sesión / salir" Clicked="OnCerrarSesionClicked" Style="{StaticResource BogoDangerButton}" />
+    <Button x:Name="SessionButton" Text="Cerrar sesión" Clicked="OnCerrarSesionClicked" Style="{StaticResource BogoDangerButton}" />
    </VerticalStackLayout>
   </ScrollView>
-  <ui:BottomNavigation Grid.Row="2" ActiveTab="perfil" />
+  <ui:AdBanner Grid.Row="2" Placement="Perfil" />
+  <ui:BottomNavigation Grid.Row="3" ActiveTab="perfil" />
  </Grid>
 </ui:StitchPage>

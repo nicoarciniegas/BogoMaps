@@ -20,6 +20,12 @@ namespace BogoMaps
                     fonts.AddFont("PlusJakartaSans-ExtraBold.ttf", "JakartaExtraBold");
                     fonts.AddFont("Inter_24pt-Medium.ttf", "InterMedium");
                     fonts.AddFont("Inter_24pt-SemiBold.ttf", "InterSemiBold");
+                })
+                .ConfigureMauiHandlers(handlers =>
+                {
+#if ANDROID
+                    handlers.AddHandler<Controls.AdBannerHost, AdBannerHandler>();
+#endif
                 });
 
 #if DEBUG
